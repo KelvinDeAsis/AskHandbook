@@ -1,0 +1,9 @@
+-r requirements.txt
+
+# Building the index
+pypdf==7.4.2
+
+# Tests and checks
+httpx2==2.18.1
+pytest==9.2.0
+ruff==0.17.8
