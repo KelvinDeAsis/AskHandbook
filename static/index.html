@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CiteWise</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --background: #fafaf8;
+      --field: #fff;
+      --text: #222;
+      --secondary: #4d4d4d;
+      --border: #777;
+      --accent: #175e9c;
+      --on-accent: #fff;
+      font-family: system-ui, sans-serif;
+      font-size: 100%;
+      line-height: 1.55;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #181818;
+        --field: #222;
+        --text: #f1f1f1;
+        --secondary: #c6c6c6;
+        --border: #999;
+        --accent: #9acbff;
+        --on-accent: #181818;
+      }
+    }
+
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+    }
+
+    main {
+      width: calc(100% - 2rem);
+      max-width: 66ch;
+      margin: clamp(1.5rem, 6vw, 3.5rem) auto;
+      overflow-wrap: anywhere;
+    }
+
+    h1, h2, h3 {
+      line-height: 1.25;
+    }
+
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: 2rem;
+    }
+
+    form {
+      margin-top: 1.75rem;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.375rem;
+      font-weight: 650;
+    }
+
+    textarea, button {
+      box-sizing: border-box;
+      font: inherit;
+      border-radius: 0.25rem;
+    }
+
+    textarea {
+      display: block;
+      width: 100%;
+      padding: 0.625rem 0.75rem;
+      resize: vertical;
+      border: 1px solid var(--border);
+      background: var(--field);
+      color: var(--text);
+    }
+
+    #question-count, .notes {
+      color: var(--secondary);
+    }
+
+    #question-count {
+      margin: 0.375rem 0 0;
+    }
+
+    button {
+      min-width: 5rem;
+      min-height: 2.75rem;
+      padding: 0.375rem 1rem;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: var(--on-accent);
+      cursor: pointer;
+      font-weight: 650;
+    }
+
+    button[aria-disabled="true"] {
+      border-color: var(--border);
+      background: var(--field);
+      color: var(--secondary);
+      cursor: wait;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    a {
+      color: var(--accent);
+    }
+
+    #status {
+      white-space: pre-wrap;
+    }
+
+    #status:empty {
+      margin: 0;
+    }
+
+    #sources h2 {
+      font-size: 1.25rem;
+    }
+
+    #sources h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    #sources p {
+      margin: 0.375rem 0;
+    }
+
+    #source-list {
+      padding-inline-start: 1.25rem;
+    }
+
+    #source-list > li + li {
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>CiteWise</h1>
+    <p>CiteWise answers questions about the DOLE Handbook on Workers' Statutory Monetary Benefits (2024 edition) and shows the pages it used.</p>
+
+    <form id="ask-form" novalidate>
+      <label for="question">Your question</label>
+      <textarea id="question" rows="4" required aria-describedby="question-count"></textarea>
+      <p id="question-count">Up to 300 characters.</p>
+      <div class="notes">
+        <p>For adults. Do not enter personal information. Google staff may read your questions.</p>
+        <p>This is not legal advice. Rules may have changed since the 2024 edition. The AI can be wrong, so check the handbook page.</p>
+      </div>
+      <button id="ask-button" type="submit">Ask</button>
+    </form>
+
+    <p id="status" role="status"></p>
+    <section id="sources" aria-labelledby="sources-title" hidden>
+      <h2 id="sources-title">Handbook pages</h2>
+      <ul id="source-list"></ul>
+    </section>
+  </main>
+
+  <script>
+    const storageKey = 'citewise-invite-code';
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    let inviteCode = fragment.get('code') ?? '';
+
+    if (fragment.has('code')) {
+      history.replaceState(history.state, '', location.pathname + location.search);
+      try {
+        sessionStorage.setItem(storageKey, inviteCode);
+      } catch {
+        // The invite code remains available until this page is closed or reloaded.
+      }
+    } else {
+      try {
+        inviteCode = sessionStorage.getItem(storageKey) ?? '';
+      } catch {
+        // The API handles requests without an invite code.
+      }
+    }
+
+    const form = document.getElementById('ask-form');
+    const question = document.getElementById('question');
+    const count = document.getElementById('question-count');
+    const askButton = document.getElementById('ask-button');
+    const status = document.getElementById('status');
+    const sources = document.getElementById('sources');
+    const sourceList = document.getElementById('source-list');
+    const questionLimit = 300;
+    const handbook = 'https://nwpc.dole.gov.ph/wp-content/uploads/2024/11/Workers-Statutory-Monetary-Benefits-Handbook-2024-Edition.pdf';
+    const responseError = 'CiteWise could not load a result. Please try again later.';
+    let waiting = false;
+
+    function updateCount() {
+      const length = [...question.value.trim()].length;
+      count.textContent = length >= 270
+        ? `${length} / ${questionLimit} characters.`
+        : 'Up to 300 characters.';
+    }
+
+    function showSources(items) {
+      for (const source of items) {
+        const item = document.createElement('li');
+        const heading = document.createElement('h3');
+        heading.textContent = source.heading;
+        const excerpt = document.createElement('p');
+        excerpt.textContent = `“${source.excerpt}”`;
+        const links = document.createElement('p');
+
+        for (const page of source.pages) {
+          const link = document.createElement('a');
+          link.textContent = `Page ${page.printed_page}`;
+          link.href = `${handbook}#page=${encodeURIComponent(page.pdf_page)}`;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          if (links.hasChildNodes()) links.append(', ');
+          links.append(link);
+        }
+
+        item.append(heading, excerpt, links);
+        sourceList.append(item);
+      }
+      sources.hidden = items.length === 0;
+    }
+
+    question.addEventListener('input', () => {
+      question.removeAttribute('aria-invalid');
+      updateCount();
+    });
+    updateCount();
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (waiting) return;
+
+      sources.hidden = true;
+      sourceList.replaceChildren();
+      status.lang = 'en';
+      const value = question.value.trim();
+      if (!value || [...value].length > questionLimit) {
+        question.setAttribute('aria-invalid', 'true');
+        status.textContent = 'Type a question of 1 to 300 characters.';
+        return;
+      }
+
+      waiting = true;
+      askButton.setAttribute('aria-disabled', 'true');
+      status.textContent = 'Looking in the handbook…';
+
+      try {
+        let response;
+        try {
+          response = await fetch('/api/ask', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Invite-Code': inviteCode,
+            },
+            body: JSON.stringify({ question: value }),
+            signal: AbortSignal.timeout(60000),
+          });
+        } catch (error) {
+          status.textContent = error.name === 'TimeoutError'
+            ? 'This is taking too long. Please try again.'
+            : 'CiteWise could not reach the server. Check your connection and try again.';
+          return;
+        }
+
+        const result = await response.json();
+        if (!response.ok) {
+          status.textContent = typeof result?.detail === 'string' ? result.detail : responseError;
+          return;
+        }
+
+        if (typeof result?.text !== 'string' || !Array.isArray(result.sources)) {
+          status.textContent = responseError;
+          return;
+        }
+
+        const language = result.language === 'fil' ? 'fil' : 'en';
+        status.lang = language;
+        status.textContent = result.text;
+        if (result.answered) showSources(result.sources);
+      } catch {
+        status.textContent = responseError;
+      } finally {
+        waiting = false;
+        askButton.removeAttribute('aria-disabled');
+      }
+    });
+  </script>
+</body>
+</html>

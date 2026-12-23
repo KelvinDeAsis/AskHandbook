@@ -15,11 +15,17 @@
 Checked 2026-12-23. Free plans can change.
 
 **Render** ([source](https://render.com/docs/free))
-- 512 MB of memory.
+- 512 MB of memory. The app used up to 143 MB in our first test.
+- Private files work on the free plan. The handbook index is stored that way, up to 1 MB.
 - Sleeps after 15 minutes without visitors. Waking takes about a minute.
 - 750 running hours a month.
 - Saved files are lost when it restarts.
 - Do not add a payment card. With a card on file, extra usage can be billed.
+
+**Gemini models**
+- `gemini-embedding-001` turns text into searchable form.
+- `gemini-3.5-flash-lite` writes the answers. `gemini-3.1-flash-lite` is the backup when the first is busy.
+- We tried the larger Flash models (3.5 to 3.8) on 2026-12-23. All of them failed four times out of four, because Google's free service was overloaded.
 
 **Gemini free tier** ([pricing](https://aistudio.google.com/docs/pricing), [billing](https://aistudio.google.com/docs/billing))
 - Google may use the content sent to it to improve its products. The website must tell visitors.
