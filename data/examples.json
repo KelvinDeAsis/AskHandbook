@@ -1,0 +1,124 @@
+{
+  "saved_on": "2026-12-24",
+  "examples": [
+    {
+      "question": "Kasama ba ang overtime pay sa computation ng 13th month pay?",
+      "answer": {
+        "answered": true,
+        "language": "fil",
+        "text": "Sa pangkalahatan, hindi kasama ang overtime pay sa computation ng 13th-month pay maliban kung itinuturing itong bahagi ng basic salary sa pamamagitan ng kasunduan, patakaran, o praktis ng kumpanya.",
+        "sources": [
+          {
+            "pages": [
+              {
+                "printed_page": 41,
+                "pdf_page": 51
+              }
+            ],
+            "heading": "13. THIRTEENTH-MONTH PAY > C. Amount",
+            "excerpt": "It does not include allowances and monetary benefits which are not considered or integrated as part of the regular or basic salary, such as the cash equivalent of unused vacation and sick leave credits, overtime, premium, night shift differential and holiday pay, and cost of living allowance (COLA). … However, these salary-related benefits should be included as part of the basic salary in the computation of the thirteenth-month pay if these are treated as part of the basic salary of the employees, through individual or collective agreement, company practice or policy."
+          }
+        ],
+        "searched_again": false
+      }
+    },
+    {
+      "question": "When should 13th month pay be given?",
+      "answer": {
+        "answered": true,
+        "language": "en",
+        "text": "The thirteenth-month pay must be paid not later than December 24 of every year. Employers may also give one-half of it before the regular school year opens and the remaining half on or before December 24.",
+        "sources": [
+          {
+            "pages": [
+              {
+                "printed_page": 42,
+                "pdf_page": 52
+              }
+            ],
+            "heading": "13. THIRTEENTH-MONTH PAY > E. Time of Payment",
+            "excerpt": "The thirteenth-month pay shall be paid not later than December 24 of every year. … An employer, however, may give to his or her employees one-half (1/2) of the thirteenth-month pay before the opening of the regular school year and the remaining half on or before December 24 of every year."
+          }
+        ],
+        "searched_again": false
+      }
+    },
+    {
+      "question": "Do I get 13th month pay if I resigned?",
+      "answer": {
+        "answered": true,
+        "language": "en",
+        "text": "Yes, if you resigned before the time of payment, you are entitled to a proportionate thirteenth-month pay based on the length of time you worked during the calendar year.",
+        "sources": [
+          {
+            "pages": [
+              {
+                "printed_page": 42,
+                "pdf_page": 52
+              },
+              {
+                "printed_page": 43,
+                "pdf_page": 53
+              }
+            ],
+            "heading": "13. THIRTEENTH-MONTH PAY > G. Thirteenth-Month Pay of Resigned or Separated Employee",
+            "excerpt": "An employee who has resigned or whose services are terminated at any time before the time of payment of the thirteenth-month pay is entitled to this monetary benefit in proportion to the length of time he or she has worked during the year,"
+          }
+        ],
+        "searched_again": false
+      }
+    },
+    {
+      "question": "How much extra is overtime pay on a regular workday?",
+      "answer": {
+        "answered": true,
+        "language": "en",
+        "text": "For work done in excess of eight hours on an ordinary working day, the employer shall pay the employee an additional 25% of the hourly rate on said day. The formula is the hourly rate of the basic wage multiplied by 125%.",
+        "sources": [
+          {
+            "pages": [
+              {
+                "printed_page": 23,
+                "pdf_page": 33
+              }
+            ],
+            "heading": "4. OVERTIME PAY > C. Overtime Pay Rates",
+            "excerpt": "1. For work done in excess of eight hours on an ordinary working day, the employer shall pay the employee an additional 25% of the hourly rate on said day. (hourly rate of the basic wage x 125%)"
+          }
+        ],
+        "searched_again": false
+      }
+    },
+    {
+      "question": "Ilang araw ang paternity leave?",
+      "answer": {
+        "answered": true,
+        "language": "fil",
+        "text": "Ang paternity leave ay ibinibigay sa loob ng pitong araw.",
+        "sources": [
+          {
+            "pages": [
+              {
+                "printed_page": 32,
+                "pdf_page": 42
+              }
+            ],
+            "heading": "9. PATERNITY LEAVE > C. Duration",
+            "excerpt": "The paternity leave grants male employees his full pay for the seven days during which he is allowed not to report for work. … Provided, that the total number of days shall not exceed seven days for each delivery."
+          }
+        ],
+        "searched_again": false
+      }
+    },
+    {
+      "question": "How many days of notice must I give before I resign?",
+      "answer": {
+        "answered": false,
+        "language": "en",
+        "text": "I couldn't find enough support in this handbook.",
+        "sources": [],
+        "searched_again": true
+      }
+    }
+  ]
+}

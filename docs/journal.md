@@ -2,6 +2,23 @@
 
 Newest entry first.
 
+## 2026-12-24: Step 3b, question limits and saved answers
+
+**Done**
+- Added one shared limit for live questions: 5 a minute and 50 a day. At the limit, the page says when to try again and points to the saved examples.
+- The example questions now open saved answers at once. Anyone can read them without an invite, even when the limit is used up or the AI is down.
+- The six examples include a Taglish question and one the handbook does not answer.
+- Every answer now links to DOLE's labor advisories for rules newer than the 2024 edition.
+- Visitors without an invite see the examples and a line saying that live questions need an invite link. Before, they saw a question box that refused them.
+- Added a small icon for the browser tab.
+- Tested the real app with a stand-in AI in Chrome: phone and desktop width, light and dark mode, by keyboard, with and without an invite, at the limit, and with the AI down. An automatic accessibility check found no problems.
+
+**Problems and fixes**
+- Google does not publish the free limits for our models, and its replies do not state them. We chose cautious numbers and made them settings.
+- On a slow connection, the examples could load after an answer and push it off a phone screen. The page now scrolls back to it.
+- A first test of many questions at once passed even with the safety lock removed, so it proved nothing. The new test fails without the lock.
+- DOLE's site shows a robot check to automated browsers. The link opens normally in ordinary Chrome.
+
 ## 2026-12-24: Step 3a, an easier page
 
 **Done**
