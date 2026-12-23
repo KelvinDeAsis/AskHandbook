@@ -163,28 +163,17 @@ def test_quote_may_differ_in_spaces_quote_marks_and_note_markers(ask):
 
 
 @pytest.mark.parametrize(("language", "start"), [
-    ("English", "Warning:"), ("Filipino", "Babala:"), ("Taglish", "Babala:"),
+    ("English", "Note:"), ("Filipino", "Paalala:"), ("Taglish", "Paalala:"),
 ])
-def test_warning_is_added_when_the_contradictory_rule_is_quoted(ask, language, start):
-    quote = "For work done during a double regular holiday, pay 200% of the wage."
-    answer = ask(reply(sources=[("c003", quote)], language=language)).json()["text"]
+def test_note_is_added_when_the_contradictory_section_is_cited(ask, language, start):
+    citation = ("c003", "pay 200% of the wage")
+    answer = ask(reply(sources=[citation], language=language)).json()["text"]
     assert answer.startswith("At three.\n\n" + start)
     assert "300%" in answer
 
 
-@pytest.mark.parametrize(("question", "text", "quote"), [
-    ("Pay on a double holiday?", "It is 200%.", "pay 200% of the wage"),
-    ("Magkano kapag doble holiday?", "200% po.", "pay 200% of the wage"),
-    ("Pay if two holidays fall on one day?", "It is 300%.", "(basic wage x 300%)"),
-])
-def test_warning_is_added_when_only_part_of_the_rule_is_quoted(ask, question, text, quote):
-    answer = ask(reply(text=text, sources=[("c003", quote)]), question=question).json()["text"]
-    assert "Warning:" in answer
-
-
-def test_no_warning_when_another_rule_of_that_chunk_is_quoted(ask):
-    quote = "For work done during the regular holiday, pay 200% of the wage."
-    assert ask(reply(sources=[("c003", quote)])).json()["text"] == "At three."
+def test_no_note_when_another_section_is_cited(ask):
+    assert ask(reply()).json()["text"] == "At three."
 
 
 def test_quotes_from_one_chunk_are_merged_in_handbook_order(ask):
@@ -235,11 +224,18 @@ def test_explicit_refusal(ask):
     }
 
 
-@pytest.mark.parametrize("question", ["What is the minimum wage?", "Magkano ang minimum sa NCR?"])
+@pytest.mark.parametrize("question", [
+    "What is the minimum wage?", "Magkano ang pinakamababang sahod?",
+])
 def test_minimum_wage_refusal_still_points_to_the_wage_site(ask, question):
     answer = ask(reply(answered=False), question=question).json()
     assert answer["answered"] is False
     assert "https://nwpc.dole.gov.ph" in answer["text"]
+
+
+def test_other_refusals_do_not_mention_the_wage_site(ask):
+    answer = ask(reply(answered=False), question="Minimum length of service?").json()
+    assert "nwpc" not in answer["text"]
 
 
 def test_long_excerpts_are_cut_between_words():

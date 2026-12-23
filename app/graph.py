@@ -18,6 +18,9 @@ REFUSALS = {
     "en": "I couldn't find enough support in this handbook.",
     "fil": "Wala akong nakitang sapat na batayan sa handbook na ito.",
 }
+MINIMUM_WAGE = re.compile(
+    r"(minimum|pinakamababang)( na)? (wage|sahod|sweldo|suweldo|salary|pay)", re.IGNORECASE
+)
 WAGE_REFERRALS = {
     "en": "For minimum wage amounts, see https://nwpc.dole.gov.ph.",
     "fil": "Para sa halaga ng minimum wage, tingnan ang https://nwpc.dole.gov.ph.",
@@ -26,16 +29,16 @@ MIN_QUOTE_WORDS = 3  # "the" is in every chunk, so it supports nothing
 MAX_EXCERPT_LENGTH = 600  # all the quotes from one chunk together
 NOTE_MARKER = re.compile(r"\s*\[note \w+\]")
 
-# The handbook contradicts itself on this rule: item 4 on printed page 18. When an answer quotes
-# it, the app adds this warning itself, because the model did not do so reliably. A model may
-# quote only part of the rule, so the question and the answer count too.
+# The handbook contradicts itself on this rule: item 4 on printed page 18. The app adds this note to
+# every answer that cites that section, because the model did not point it out reliably.
 CONTRADICTION = "work done during a double regular holiday"
-ABOUT_CONTRADICTION = re.compile("double|doble|300%", re.IGNORECASE)
-WARNINGS = {
-    "en": "Warning: the handbook contradicts itself here. The words of this rule say 200%, but its "
-          "formula and the rate table on page 2 say 300%. Please check with DOLE.",
-    "fil": "Babala: magkasalungat ang nakasulat sa handbook. 200% ang sabi ng tuntunin, pero 300% "
-           "ang nasa formula nito at sa talaan sa pahina 2. Mangyaring magtanong sa DOLE.",
+CONTRADICTION_NOTES = {
+    "en": "Note: if two regular holidays fall on the same day, the handbook contradicts itself on "
+          "the pay for working. Its words say 200%, but its formula and the rate table on page 2 "
+          "say 300%. Please check with DOLE.",
+    "fil": "Paalala: kung dalawang regular holiday ang tumapat sa iisang araw, magkasalungat ang "
+           "nakasulat sa handbook tungkol sa bayad kapag nagtrabaho. 200% ang sabi ng tuntunin, "
+           "pero 300% ang nasa formula at sa talaan sa pahina 2. Mangyaring magtanong sa DOLE.",
 }
 
 RULES = """\
@@ -149,12 +152,6 @@ def verify_sources(citations: list[Citation], chunks: list[Document]) -> list[So
     return sources
 
 
-def needs_warning(question: str, text: str, sources: list[Source]) -> bool:
-    excerpts = [source.excerpt for source in sources
-                if CONTRADICTION in normalise(source.chunk.page_content)]
-    return bool(excerpts and ABOUT_CONTRADICTION.search(" ".join([question, text, *excerpts])))
-
-
 def shorten(excerpt: str) -> str:
     if len(excerpt) <= MAX_EXCERPT_LENGTH:
         return excerpt
@@ -189,15 +186,15 @@ def build_graph(store: VectorStore, chat_models: list):
             language = "en" if reply.language == "English" else "fil"
             if not reply.answered and not reply.sources:
                 text = REFUSALS[language]
-                if "minimum" in state["question"].lower():
+                if MINIMUM_WAGE.search(state["question"]):
                     text += " " + WAGE_REFERRALS[language]
                 return {"accepted": True, "answered": False, "language": language,
                         "text": text, "sources": []}
             sources = verify_sources(reply.sources, state["chunks"])
             if reply.answered and sources and reply.text.strip():
                 text = reply.text.strip()
-                if needs_warning(state["question"], text, sources):
-                    text += "\n\n" + WARNINGS[language]
+                if any(CONTRADICTION in normalise(s.chunk.page_content) for s in sources):
+                    text += "\n\n" + CONTRADICTION_NOTES[language]
                 return {"accepted": True, "answered": True, "language": language,
                         "text": text, "sources": sources}
         if state["models_tried"] == len(models):
