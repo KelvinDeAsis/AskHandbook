@@ -15,7 +15,8 @@
 Checked 2026-12-23. Free plans can change.
 
 **Render** ([source](https://render.com/docs/free))
-- 512 MB of memory.
+- 512 MB of memory. The app used up to 143 MB in our first test.
+- Private files work on the free plan. The handbook index is stored that way, up to 1 MB.
 - Sleeps after 15 minutes without visitors. Waking takes about a minute.
 - 750 running hours a month.
 - Saved files are lost when it restarts.

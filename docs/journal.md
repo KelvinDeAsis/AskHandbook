@@ -10,6 +10,8 @@ Newest entry first.
 - Tested with real questions in English, Filipino and Taglish.
 - Made the web page and tested it in Chrome at phone width. The page link opened DOLE's PDF at the right page.
 - Measured memory: 162 MB with five questions at once. The free website allows 512 MB.
+- Put a test copy on Render's free plan. The private handbook index loads there, questions without the invite code are refused, and memory peaked at 143 MB.
+- Had another AI model audit the work twice, and fixed what it found.
 
 **Problems and fixes**
 - Even with a backup, both free models are sometimes busy at once. The page then asks the visitor to try again.
