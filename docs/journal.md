@@ -2,6 +2,10 @@
 
 Newest entry first.
 
+## 2026-12-24: New name
+
+- Renamed the project from CiteWise to AskHandbook, because the new name says what people do with it.
+
 ## 2026-12-24: Step 2, search again when results are weak
 
 **Done**

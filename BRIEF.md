@@ -1,10 +1,10 @@
-# CiteWise: project brief
+# AskHandbook: project brief
 
 Status: idea only. Nothing is built. Planning comes first.
 
 ## What it does
 
-CiteWise answers questions about your own document and shows where each answer came from.
+AskHandbook answers questions about your own document and shows where each answer came from.
 
 1. You upload a PDF, such as a handbook.
 2. You ask a question.

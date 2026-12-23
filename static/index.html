@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CiteWise</title>
+  <title>AskHandbook</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -146,8 +146,8 @@
 </head>
 <body>
   <main>
-    <h1>CiteWise</h1>
-    <p>CiteWise answers questions about the DOLE Handbook on Workers' Statutory Monetary Benefits (2024 edition) and shows the pages it used.</p>
+    <h1>AskHandbook</h1>
+    <p>AskHandbook answers questions about the DOLE Handbook on Workers' Statutory Monetary Benefits (2024 edition) and shows the pages it used.</p>
 
     <form id="ask-form" novalidate>
       <label for="question">Your question</label>
@@ -168,7 +168,7 @@
   </main>
 
   <script>
-    const storageKey = 'citewise-invite-code';
+    const storageKey = 'askhandbook-invite-code';
     const fragment = new URLSearchParams(location.hash.slice(1));
     let inviteCode = fragment.get('code') ?? '';
 
@@ -196,7 +196,7 @@
     const sourceList = document.getElementById('source-list');
     const questionLimit = 300;
     const handbook = 'https://nwpc.dole.gov.ph/wp-content/uploads/2024/11/Workers-Statutory-Monetary-Benefits-Handbook-2024-Edition.pdf';
-    const responseError = 'CiteWise could not load a result. Please try again later.';
+    const responseError = 'AskHandbook could not load a result. Please try again later.';
     let waiting = false;
 
     function updateCount() {
@@ -270,7 +270,7 @@
         } catch (error) {
           status.textContent = error.name === 'TimeoutError'
             ? 'This is taking too long. Please try again.'
-            : 'CiteWise could not reach the server. Check your connection and try again.';
+            : 'AskHandbook could not reach the server. Check your connection and try again.';
           return;
         }
 
@@ -292,8 +292,8 @@
           const notice = document.createElement('span');
           notice.className = 'notes';
           notice.textContent = language === 'fil'
-            ? 'Dalawang beses naghanap ang CiteWise sa handbook para sa tanong na ito.'
-            : 'CiteWise searched the handbook twice for this question.';
+            ? 'Dalawang beses naghanap ang AskHandbook sa handbook para sa tanong na ito.'
+            : 'AskHandbook searched the handbook twice for this question.';
           reply.push('\n', notice);
         }
         status.replaceChildren(...reply);
