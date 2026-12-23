@@ -15,6 +15,7 @@ Newest entry first.
 
 **Problems and fixes**
 - Google does not publish the free limits for our models, and its replies do not state them. We chose cautious numbers and made them settings.
+- On a slow connection, the examples could load after an answer and push it off a phone screen. The page now scrolls back to it.
 - A first test of many questions at once passed even with the safety lock removed, so it proved nothing. The new test fails without the lock.
 - DOLE's site shows a robot check to automated browsers. The link opens normally in ordinary Chrome.
 

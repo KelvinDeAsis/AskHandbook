@@ -484,13 +484,13 @@
           return item;
         });
         if (!items.length) throw new Error();
-        const statusTop = status.getBoundingClientRect().top;
+        // The examples sit above the result, so adding them late can push it off the screen.
+        const { top, bottom } = status.getBoundingClientRect();
+        const resultInView = status.hasChildNodes() && top < window.innerHeight && bottom > 0;
         exampleList.append(...items);
         examplesMessage.textContent = 'Choose an example to see its saved answer.';
-        if (waiting) {
-          setWaiting(true);
-          if (statusTop >= 0 && statusTop < window.innerHeight) scrollToResult();
-        }
+        if (waiting) setWaiting(true);
+        if (resultInView) scrollToResult();
       } catch {
         examplesMessage.textContent = 'Saved examples could not load.';
       }

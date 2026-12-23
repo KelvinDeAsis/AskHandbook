@@ -13,8 +13,9 @@ INDEX_PATH = "data/index.json"
 EXAMPLES_PATH = "data/examples.json"
 
 # Google does not publish the free limits for these models, so these are careful guesses. One
-# question makes at most 2 calls to each chat model and 2 to the embedding model. So each model gets
-# at most 10 calls a minute and 100 a day.
+# question makes at most 2 calls to each chat model and 2 to the embedding model: 5 questions make at
+# most 10 calls to each, and 50 make at most 100. A slow question can make some of them in the next
+# minute or day, so this is a budget, not an exact cap.
 QUESTIONS_PER_MINUTE = 5
 QUESTIONS_PER_DAY = 50
 
