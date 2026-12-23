@@ -1,0 +1,47 @@
+# How CiteWise works
+
+CiteWise is a free web page that answers questions about one handbook: the 2024 DOLE Handbook on Workers' Statutory Monetary Benefits. Each answer shows the pages it came from, so readers can check it. When the app cannot find enough support in the handbook, it says so.
+
+It is a small example of a RAG system built with LangChain, LangGraph and FastAPI. RAG means the app finds the right parts of a document first, and then an AI writes an answer from those parts only.
+
+## What happens when someone asks a question
+
+1. The visitor types a question in English, Filipino or Taglish.
+2. FastAPI receives it and checks the invite code and the usage limits.
+3. LangChain searches the handbook for the parts that match the question.
+4. Gemini, Google's AI, reads those parts and writes an answer, or says they are not enough.
+5. If they are not enough, LangGraph searches once more with a better question.
+6. The app checks that the sources are real, then shows the answer with page links.
+
+## Progress
+
+| Step | What gets built | Status |
+|---|---|---|
+| 1 | Ask a question and get an answer with page links | In progress |
+| 2 | Search again on weak results, and say when support is missing | To do |
+| 3 | Invite link, usage limits, saved examples, finished page | To do |
+| 4 | Test with 30 questions, and the README | To do |
+| 5 | Public website and a 30-second recording | To do |
+
+## Choices and reasons
+
+**One handbook and no uploads.** This keeps the demo easy to test, and there are no strangers' files to store.
+
+**No pay or wage tables.** Wage amounts go out of date. When read as text, one table came out scrambled and showed the wrong holiday rate. The written rules cover the main rates.
+
+**Formulas, but no calculations.** A wrong pay figure could mislead someone.
+
+**Live questions need an invite link.** Google's free plan cannot be offered to users in the European Economic Area, Switzerland or the UK, or in apps that people under 18 are likely to use. Everyone can see the saved examples.
+
+**The handbook's full text stays off GitHub.** Its notice bars commercial copying without permission. The app credits DOLE, shows short quotes and links to the official PDF.
+
+## Words to know
+
+| Word | Meaning |
+|---|---|
+| RAG | Find the right parts of a document, then answer from them |
+| Chunk | A short piece of the handbook that can be searched |
+| Embedding | A list of numbers that stands for the meaning of a text |
+| Index | The saved chunks and their embeddings |
+| Pull request | A set of code changes, checked before it joins the project |
+| Held-out question | A test question kept aside until the app is finished |

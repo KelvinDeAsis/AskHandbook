@@ -1,8 +1,6 @@
 # Tools and services
 
-Everything here is planned. Nothing is installed and no accounts are set up yet.
-
-## In use
+## Chosen tools
 
 | Tool | Job | Why we chose it | Cost |
 |---|---|---|---|
@@ -32,12 +30,12 @@ Checked 2026-12-23. Free plans can change.
 
 ## The handbook
 
-[DOLE Handbook on Workers' Statutory Monetary Benefits, 2024 edition](https://bwc.dole.gov.ph/wp-content/uploads/2024/10/Workers-Statutory-Monetary-Benefits-Handbook-2024-Edition.pdf)
+[DOLE Handbook on Workers' Statutory Monetary Benefits, 2024 edition](https://nwpc.dole.gov.ph/wp-content/uploads/2024/11/Workers-Statutory-Monetary-Benefits-Handbook-2024-Edition.pdf), from the website of DOLE's National Wages and Productivity Commission.
 
-- This is the newest edition we found. In February 2026, DOLE said the 2025 and 2026 editions were [still being finalized](https://www.foi.gov.ph/agencies/dole/handbook-2026/). Look again before the build.
-- We have not opened the 2024 file yet. DOLE's site blocks automated downloads.
-- We checked a [copy of the 2023 edition](https://library.laborlaw.ph/wp-content/uploads/2023/10/2023-Handbook-on-Workers-Statutory-Benefits.pdf) instead: 80 pages, about 20,000 words, selectable text.
-- In the 2023 copy, the wage tables and a pay rate table come out scrambled when read as text. Example: the pay rate table lines up "regular holiday" with 300%, but the handbook's own rule says 200%.
+- This is the newest edition we found. In February 2026, DOLE said the 2025 and 2026 editions were [still being finalized](https://www.foi.gov.ph/agencies/dole/handbook-2026/).
+- It has 81 PDF pages and about 21,000 words of selectable text.
+- Printed page numbers are 10 behind PDF page numbers. Printed page 1 is PDF page 11, and the last is printed page 66.
+- The pay rate tables come out scrambled when read as text. Example: in both the 2023 and 2024 editions, one table lines up "regular holiday" with 300%, but the handbook's own rule says 200%.
 - Its notice bars commercial copying without written permission from the Bureau of Working Conditions.
 
 ## Considered and rejected
