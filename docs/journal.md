@@ -2,6 +2,23 @@
 
 Newest entry first.
 
+## 2026-12-24: Step 3a, an easier page
+
+**Done**
+- Added four example questions for people who do not know what to ask. Tapping one puts it in the box.
+- Changed the colors to calm versions of the blue, red and gold on the handbook cover.
+- Moved the exact quote behind "Show the handbook's exact words", so the answer is easier to read.
+- Added "This is not an official DOLE website".
+- Tested every state of the page in Chrome with made-up replies: phone and desktop width, light and dark mode, and by keyboard. An automatic accessibility check found no problems.
+- Asked the example questions live.
+
+**Problems and fixes**
+- An invite link pasted while the page was already open was ignored until a reload. The page now reads it right away.
+- On a phone, the answer appeared below the screen, so it looked as if nothing had happened. The page now scrolls to it.
+- Someone could pick another example while waiting, and the first answer then appeared under the wrong question. The question is now locked until the answer arrives.
+- A very long answer was shown from its end, and a link pasted while waiting still got the "needs a valid invite link" message. Both are fixed.
+- "How is overtime pay computed?" got a vague answer: "rates vary according to the day". The example now asks about a regular workday, and the answer gives the 25% rate and the formula.
+
 ## 2026-12-24: New name
 
 - Renamed the project from CiteWise to AskHandbook, because the new name says what people do with it.
