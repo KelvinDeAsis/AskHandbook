@@ -5,10 +5,8 @@ import pytest
 from scripts.chunking import (
     MAX_CHARS,
     Correction,
-    EditorNote,
     Line,
     Skip,
-    add_editor_notes,
     correct,
     join_hyphenated,
     make_chunks,
@@ -134,15 +132,3 @@ def test_long_section_splits_between_numbered_items_and_two_pages_at_most():
         assert len(chunk.text) <= MAX_CHARS
         assert len(chunk.pages) <= 2
     assert all(chunk.text[0].isdigit() for chunk in chunks[1:])
-
-
-def test_editor_note_goes_after_its_line():
-    lines = [Line("Cake is free.", 20), Line("(cake x 2)", 20), Line("Tea is free.", 20)]
-    noted = add_editor_notes(lines, [EditorNote(20, "(cake x 2)", "Free, or double?")])
-    assert [line.text for line in noted] == [
-        "Cake is free.", "(cake x 2)", "[editor: Free, or double?]", "Tea is free."]
-
-
-def test_editor_note_without_its_line_stops_the_build():
-    with pytest.raises(ValueError, match="cake"):
-        add_editor_notes([Line("Tea", 20)], [EditorNote(20, "(cake x 2)", "Free?")])

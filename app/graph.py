@@ -20,8 +20,17 @@ REFUSALS = {
 }
 MIN_QUOTE_WORDS = 3  # "the" is in every chunk, so it supports nothing
 MAX_QUOTE_LENGTH = 400  # the prompt asks for 300; longer quotes are cut when shown
-# What build_index.py adds to the handbook text: "[note a]" and "[editor: our warning]".
-ADDED_MARKS = re.compile(r"\s*\[(?:note \w+|editor: [^\]]*)\]")
+NOTE_MARKER = re.compile(r"\s*\[note \w+\]")
+
+# The handbook contradicts itself on this rule: item 4 on printed page 18. When an answer quotes
+# it, the app adds this warning itself, because the model did not do so reliably.
+CONTRADICTION = "work done during a double regular holiday"
+WARNINGS = {
+    "en": "Warning: the handbook contradicts itself here. The words of this rule say 200%, but its "
+          "formula and the rate table on page 2 say 300%. Please check with DOLE.",
+    "fil": "Babala: magkasalungat ang nakasulat sa handbook. 200% ang sabi ng tuntunin, pero 300% "
+           "ang nasa formula nito at sa talaan sa pahina 2. Mangyaring magtanong sa DOLE.",
+}
 
 RULES = """\
 You answer questions about the DOLE Handbook on Workers' Statutory Monetary Benefits,
@@ -36,9 +45,6 @@ You answer questions about the DOLE Handbook on Workers' Statutory Monetary Bene
   that combination.
 - The minimum wage amounts are not in this text. If asked for one, set answered to true only if
   the text supports your reply, and send the person to https://nwpc.dole.gov.ph.
-- Text in [editor: ...] is this site's warning about the rule just before it. If your answer uses
-  that rule, add the whole warning to it, in the language of the question and without the
-  brackets. Never quote it as handbook text.
 - If the text does not support an answer, set answered to false.
 - For every chunk that supports the answer, give its id and a quote: one or two sentences, at most
   300 characters, copied word for word from that chunk in the original English. Never translate,
@@ -103,7 +109,7 @@ def format_prompt(question: str, chunks: list[Document]) -> str:
 
 def normalise(text: str) -> str:
     """Remove the differences that do not matter when comparing a quote with the handbook."""
-    text = ADDED_MARKS.sub("", text)
+    text = NOTE_MARKER.sub("", text)
     text = re.sub("[“”]", '"', re.sub("[‘’]", "'", text))
     return " ".join(text.split())
 
@@ -127,7 +133,7 @@ def verify_sources(citations: list[Citation], chunks: list[Document]) -> list[So
         for citation in citations:
             start = find_quote(citation.quote, chunk) if citation.chunk_id == chunk.id else None
             if start is not None:
-                quote = " ".join(ADDED_MARKS.sub("", citation.quote).split())
+                quote = " ".join(NOTE_MARKER.sub("", citation.quote).split())
                 found[start] = max(found.get(start, ""), quote, key=len)
         quotes = [found[start] for start in sorted(found)]
         # Drop a quote that is part of another one.
@@ -174,8 +180,11 @@ def build_graph(store: VectorStore, chat_models: list):
                         "text": REFUSALS[language], "sources": []}
             sources = verify_sources(reply.sources, state["chunks"])
             if sources and reply.text.strip():
+                text = reply.text.strip()
+                if any(CONTRADICTION in source.excerpt for source in sources):
+                    text += "\n\n" + WARNINGS[language]
                 return {"accepted": True, "answered": True, "language": language,
-                        "text": reply.text.strip(), "sources": sources}
+                        "text": text, "sources": sources}
         if state["models_tried"] == len(models):
             raise ServiceFailure("No model gave a usable reply.") from state["error"]
         return {"accepted": False}

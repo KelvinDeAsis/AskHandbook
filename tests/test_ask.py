@@ -22,11 +22,13 @@ CHUNKS = [
     Chunk("c001", "1. TEA > A. Breaks", "Tea is at three. [note a]\nNote a: Made up.",
           [{"printed_page": 4, "pdf_page": 14}]),
     Chunk("c002", "2. CAKE > B. Slices",
-          "Everyone gets one\nslice, [note b] at 130% of the “usual size”. Late guests get none. "
-          "[editor: Ask the baker first.]",
+          "Everyone gets one\nslice, [note b] at 130% of the “usual size”. Late guests get none.",
           [{"printed_page": 7, "pdf_page": 17}, {"printed_page": 8, "pdf_page": 18}]),
+    Chunk("c003", "2. HOLIDAY PAY > D. Rates",
+          "2. For work done during the regular holiday, pay 200%.\n4. For work done during a "
+          "double regular holiday, pay 200%.", [{"printed_page": 18, "pdf_page": 28}]),
     *[Chunk(f"c{n:03}", "3. FILLER", "Nothing about tea here.",
-            [{"printed_page": 9, "pdf_page": 19}]) for n in range(3, CHUNKS_PER_SEARCH + 1)],
+            [{"printed_page": 9, "pdf_page": 19}]) for n in range(4, CHUNKS_PER_SEARCH + 1)],
     # The least similar chunk, so it is in the index but never retrieved.
     Chunk("c099", "4. PIE > A. Pies", "Pies are served at noon.",
           [{"printed_page": 10, "pdf_page": 20}]),
@@ -156,8 +158,19 @@ def test_quote_may_differ_in_spaces_quote_marks_and_note_markers(ask):
     assert sources[0]["excerpt"] == 'Everyone gets one slice, at 130% of the "usual size".'
 
 
-def test_editor_note_is_never_quoted_as_handbook_text(ask):
-    assert ask(reply(sources=[("c002", "Ask the baker first.")])).status_code == 503
+@pytest.mark.parametrize(("language", "start"), [
+    ("English", "Warning:"), ("Filipino", "Babala:"), ("Taglish", "Babala:"),
+])
+def test_warning_is_added_when_the_contradictory_rule_is_quoted(ask, language, start):
+    quote = "For work done during a double regular holiday, pay 200%."
+    answer = ask(reply(sources=[("c003", quote)], language=language)).json()["text"]
+    assert answer.startswith("At three.\n\n" + start)
+    assert "300%" in answer
+
+
+def test_no_warning_when_another_rule_of_that_chunk_is_quoted(ask):
+    quote = "For work done during the regular holiday, pay 200%."
+    assert ask(reply(sources=[("c003", quote)])).json()["text"] == "At three."
 
 
 def test_quotes_from_one_chunk_are_merged_in_handbook_order(ask):

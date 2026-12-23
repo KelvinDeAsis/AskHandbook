@@ -21,10 +21,8 @@ from app.index import Chunk, save_index
 from app.models import make_embeddings
 from scripts.chunking import (
     Correction,
-    EditorNote,
     Line,
     Skip,
-    add_editor_notes,
     correct,
     make_chunks,
     remove_page_number,
@@ -67,14 +65,6 @@ CORRECTIONS = [
     Correction(33, "150%", "130% x number", "Item 3: 1.5 x 1.3 = 195%"),
     Correction(33, "200%", "130% x number", "Item 4: 2 x 1.3 = 260%"),
     Correction(33, "200%", "130% x 130%", "Item 5: 2 x 1.3 x 1.3 = 338%"),
-]
-
-# Where the handbook contradicts itself, we keep its words and add a warning.
-EDITOR_NOTES = [
-    EditorNote(28, "(basic wage x 300%)",
-               "On double regular holidays the handbook contradicts itself. The words here say "
-               "200%, but the formula here and the rate table on page 2 say 300%. "
-               "Check with DOLE."),
 ]
 
 # gemini-embedding-001 counts each text as a request. This stays near 75 texts a minute.
@@ -147,8 +137,7 @@ def main() -> None:
         sys.exit(f"{args.pdf} is not the handbook PDF this app was made for (see app/config.py).")
 
     lines = correct(read_lines(args.pdf), CORRECTIONS)
-    lines = add_editor_notes(remove_skipped(lines, SKIPPED), EDITOR_NOTES)
-    chunks = make_chunks(lines)
+    chunks = make_chunks(remove_skipped(lines, SKIPPED))
     sizes = [len(chunk.text) for chunk in chunks]
     print(f"{len(chunks)} chunks, average {sum(sizes) // len(sizes)} characters, "
           f"largest {max(sizes)}")

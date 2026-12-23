@@ -56,15 +56,6 @@ class Correction:
     reason: str
 
 
-@dataclass(frozen=True)
-class EditorNote:
-    """Our own warning about a rule, placed after the line that says `after`."""
-
-    pdf_page: int
-    after: str
-    text: str
-
-
 @dataclass
 class Section:
     heading: str
@@ -131,17 +122,6 @@ def correct(lines: list[Line], corrections: list[Correction]) -> list[Line]:
                              f"{fix.after!r}, found {count}")
         for i, line_text in zip(on_page, text.split("\n"), strict=True):
             lines[i] = replace(lines[i], text=line_text)
-    return lines
-
-
-def add_editor_notes(lines: list[Line], notes: list[EditorNote]) -> list[Line]:
-    lines = list(lines)
-    for note in notes:
-        found = [i for i, line in enumerate(lines)
-                 if line.pdf_page == note.pdf_page and line.text == note.after]
-        if len(found) != 1:
-            raise ValueError(f"PDF page {note.pdf_page}: expected one {note.after!r}")
-        lines.insert(found[0] + 1, Line(f"[editor: {note.text}]", note.pdf_page))
     return lines
 
 

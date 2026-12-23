@@ -17,7 +17,7 @@ Newest entry first.
 - The first version answered Filipino questions in English. The model must now name the question's language before it answers.
 - The handbook's PDF drops the multiplication sign in four overtime formulas, which led to an incomplete formula in one test answer. We put the signs back, using the handbook's own rate table on page 2 as proof.
 - An audit by another AI model found that the app could show a page that did not support the answer. The app now checks that the quoted sentence is really on the page it cites.
-- The handbook contradicts itself on double holiday pay: its words say 200% and its formula says 300%. We attached a warning to that rule, so the app points it out and suggests checking with DOLE.
+- The handbook contradicts itself on double holiday pay: its words say 200% and its formula says 300%. The AI did not point this out reliably, so the app adds a fixed warning whenever it quotes that rule.
 
 ## 2026-12-23: Planning
 
