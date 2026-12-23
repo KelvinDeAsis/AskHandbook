@@ -243,6 +243,7 @@
 
       sources.hidden = true;
       sourceList.replaceChildren();
+      status.lang = 'en';
       const value = question.value.trim();
       if (!value || [...value].length > questionLimit) {
         question.setAttribute('aria-invalid', 'true');
@@ -251,7 +252,6 @@
       }
 
       waiting = true;
-      status.lang = 'en';
       askButton.setAttribute('aria-disabled', 'true');
       status.textContent = 'Looking in the handbook…';
 

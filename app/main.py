@@ -98,7 +98,8 @@ def create_app(settings: Settings | None = None, chat_models=None, embeddings=No
 
     # The API docs pages load scripts from other sites, so they are off.
     app = FastAPI(title="CiteWise", lifespan=lifespan,
-                  docs_url=None, redoc_url=None, openapi_url=None)
+                  docs_url=None, redoc_url=None, openapi_url=None,
+                  max_body_size=4096)  # far more than one question needs
     security_headers = {
         "Content-Security-Policy": content_security_policy(),
         "X-Content-Type-Options": "nosniff",

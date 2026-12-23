@@ -13,7 +13,7 @@ from langchain_core.runnables import RunnableLambda
 
 from app import main
 from app.config import Settings
-from app.graph import CHUNKS_PER_SEARCH
+from app.graph import CHUNKS_PER_SEARCH, shorten
 from app.index import Chunk, save_index
 from app.main import create_app
 
@@ -25,8 +25,9 @@ CHUNKS = [
           "Everyone gets one\nslice, [note b] at 130% of the “usual size”. Late guests get none.",
           [{"printed_page": 7, "pdf_page": 17}, {"printed_page": 8, "pdf_page": 18}]),
     Chunk("c003", "2. HOLIDAY PAY > D. Rates",
-          "2. For work done during the regular holiday, pay 200%.\n4. For work done during a "
-          "double regular holiday, pay 200%.", [{"printed_page": 18, "pdf_page": 28}]),
+          "2. For work done during the regular holiday, pay 200% of the wage.\n"
+          "4. For work done during a double regular holiday, pay 200% of the wage. "
+          "(basic wage x 300%)", [{"printed_page": 18, "pdf_page": 28}]),
     *[Chunk(f"c{n:03}", "3. FILLER", "Nothing about tea here.",
             [{"printed_page": 9, "pdf_page": 19}]) for n in range(4, CHUNKS_PER_SEARCH + 1)],
     # The least similar chunk, so it is in the index but never retrieved.
@@ -65,7 +66,9 @@ class FakeChat:
         return RunnableLambda(answer)
 
 
-def reply(answered=True, text="At three.", sources=(TEA,), better_query="", language="English"):
+def reply(answered=True, text="At three.", sources=None, better_query="", language="English"):
+    if sources is None:
+        sources = [TEA] if answered else []
     return json.dumps({
         "language": language, "answered": answered, "text": text, "better_query": better_query,
         "sources": [{"chunk_id": chunk_id, "quote": quote} for chunk_id, quote in sources],
@@ -81,6 +84,7 @@ BAD_REPLIES = [
     reply(answered=False)[:-1],  # cut off at the last character
     reply(text="  "),
     reply(sources=[]),
+    reply(answered=False, sources=[TEA]),  # contradicts itself
     reply(sources=[("c999", "Tea is at three.")]),  # no such chunk
     reply(sources=[("c099", "Pies are served at noon.")]),  # real, but not retrieved
     reply(sources=[("c002", "Tea is at three.")]),  # quote from another chunk
@@ -162,14 +166,24 @@ def test_quote_may_differ_in_spaces_quote_marks_and_note_markers(ask):
     ("English", "Warning:"), ("Filipino", "Babala:"), ("Taglish", "Babala:"),
 ])
 def test_warning_is_added_when_the_contradictory_rule_is_quoted(ask, language, start):
-    quote = "For work done during a double regular holiday, pay 200%."
+    quote = "For work done during a double regular holiday, pay 200% of the wage."
     answer = ask(reply(sources=[("c003", quote)], language=language)).json()["text"]
     assert answer.startswith("At three.\n\n" + start)
     assert "300%" in answer
 
 
+@pytest.mark.parametrize(("question", "text", "quote"), [
+    ("Pay on a double holiday?", "It is 200%.", "pay 200% of the wage"),
+    ("Magkano kapag doble holiday?", "200% po.", "pay 200% of the wage"),
+    ("Pay if two holidays fall on one day?", "It is 300%.", "(basic wage x 300%)"),
+])
+def test_warning_is_added_when_only_part_of_the_rule_is_quoted(ask, question, text, quote):
+    answer = ask(reply(text=text, sources=[("c003", quote)]), question=question).json()["text"]
+    assert "Warning:" in answer
+
+
 def test_no_warning_when_another_rule_of_that_chunk_is_quoted(ask):
-    quote = "For work done during the regular holiday, pay 200%."
+    quote = "For work done during the regular holiday, pay 200% of the wage."
     assert ask(reply(sources=[("c003", quote)])).json()["text"] == "At three."
 
 
@@ -219,6 +233,22 @@ def test_explicit_refusal(ask):
         "sources": [],
         "searched_again": False,
     }
+
+
+@pytest.mark.parametrize("question", ["What is the minimum wage?", "Magkano ang minimum sa NCR?"])
+def test_minimum_wage_refusal_still_points_to_the_wage_site(ask, question):
+    answer = ask(reply(answered=False), question=question).json()
+    assert answer["answered"] is False
+    assert "https://nwpc.dole.gov.ph" in answer["text"]
+
+
+def test_long_excerpts_are_cut_between_words():
+    assert shorten("short") == "short"
+    assert shorten("word " * 200) == "word " * 119 + "word…"
+
+
+def test_large_request_is_refused_before_it_is_read(ask):
+    assert ask(question="x" * 5000, code="wrong").status_code == 413
 
 
 @pytest.mark.parametrize("language", ["Filipino", "Taglish"])

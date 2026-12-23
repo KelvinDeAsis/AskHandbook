@@ -18,13 +18,19 @@ REFUSALS = {
     "en": "I couldn't find enough support in this handbook.",
     "fil": "Wala akong nakitang sapat na batayan sa handbook na ito.",
 }
+WAGE_REFERRALS = {
+    "en": "For minimum wage amounts, see https://nwpc.dole.gov.ph.",
+    "fil": "Para sa halaga ng minimum wage, tingnan ang https://nwpc.dole.gov.ph.",
+}
 MIN_QUOTE_WORDS = 3  # "the" is in every chunk, so it supports nothing
-MAX_QUOTE_LENGTH = 400  # the prompt asks for 300; longer quotes are cut when shown
+MAX_EXCERPT_LENGTH = 600  # all the quotes from one chunk together
 NOTE_MARKER = re.compile(r"\s*\[note \w+\]")
 
 # The handbook contradicts itself on this rule: item 4 on printed page 18. When an answer quotes
-# it, the app adds this warning itself, because the model did not do so reliably.
+# it, the app adds this warning itself, because the model did not do so reliably. A model may
+# quote only part of the rule, so the question and the answer count too.
 CONTRADICTION = "work done during a double regular holiday"
+ABOUT_CONTRADICTION = re.compile("double|doble|300%", re.IGNORECASE)
 WARNINGS = {
     "en": "Warning: the handbook contradicts itself here. The words of this rule say 200%, but its "
           "formula and the rate table on page 2 say 300%. Please check with DOLE.",
@@ -139,14 +145,20 @@ def verify_sources(citations: list[Citation], chunks: list[Document]) -> list[So
         # Drop a quote that is part of another one.
         quotes = [q for q in quotes if not any(q != other and q in other for other in quotes)]
         if quotes:
-            sources.append(Source(chunk, " … ".join(shorten(quote) for quote in quotes)))
+            sources.append(Source(chunk, shorten(" … ".join(quotes))))
     return sources
 
 
-def shorten(quote: str) -> str:
-    if len(quote) <= MAX_QUOTE_LENGTH:
-        return quote
-    return quote[:MAX_QUOTE_LENGTH].rsplit(" ", 1)[0] + "…"
+def needs_warning(question: str, text: str, sources: list[Source]) -> bool:
+    excerpts = [source.excerpt for source in sources
+                if CONTRADICTION in normalise(source.chunk.page_content)]
+    return bool(excerpts and ABOUT_CONTRADICTION.search(" ".join([question, text, *excerpts])))
+
+
+def shorten(excerpt: str) -> str:
+    if len(excerpt) <= MAX_EXCERPT_LENGTH:
+        return excerpt
+    return excerpt[:MAX_EXCERPT_LENGTH].rsplit(" ", 1)[0] + "…"
 
 
 def build_graph(store: VectorStore, chat_models: list):
@@ -175,13 +187,16 @@ def build_graph(store: VectorStore, chat_models: list):
         reply = state["reply"]
         if reply:
             language = "en" if reply.language == "English" else "fil"
-            if not reply.answered:
+            if not reply.answered and not reply.sources:
+                text = REFUSALS[language]
+                if "minimum" in state["question"].lower():
+                    text += " " + WAGE_REFERRALS[language]
                 return {"accepted": True, "answered": False, "language": language,
-                        "text": REFUSALS[language], "sources": []}
+                        "text": text, "sources": []}
             sources = verify_sources(reply.sources, state["chunks"])
-            if sources and reply.text.strip():
+            if reply.answered and sources and reply.text.strip():
                 text = reply.text.strip()
-                if any(CONTRADICTION in source.excerpt for source in sources):
+                if needs_warning(state["question"], text, sources):
                     text += "\n\n" + WARNINGS[language]
                 return {"accepted": True, "answered": True, "language": language,
                         "text": text, "sources": sources}
