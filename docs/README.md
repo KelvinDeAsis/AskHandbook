@@ -2,7 +2,7 @@
 
 AskHandbook is a free demo that answers questions about a handbook and shows the page each answer came from.
 
-**Status (2026-12-23):** building step 1.
+**Status:** see the progress table in [guide.md](guide.md#progress).
 
 ## Where to find things
 

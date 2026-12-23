@@ -19,7 +19,8 @@ It is a small example of a RAG system built with LangChain, LangGraph and FastAP
 |---|---|---|
 | 1 | Ask a question and get an answer with page links | Done |
 | 2 | Search again on weak results, and say when support is missing | Done |
-| 3 | Invite link, usage limits, saved examples, finished page | To do |
+| 3a | Easier page: example questions, calm colors, invite link | Done |
+| 3b | Usage limits and saved example answers | To do |
 | 4 | Test with 30 questions, and the README | To do |
 | 5 | Public website and a 30-second recording | To do |
 

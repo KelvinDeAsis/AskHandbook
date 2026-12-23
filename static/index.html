@@ -144,6 +144,10 @@
       white-space: pre-wrap;
     }
 
+    #status, #sources {
+      scroll-margin-block: 1.25rem;
+    }
+
     #status:empty {
       margin: 0;
     }
@@ -220,7 +224,7 @@
       <ul>
         <li><button type="button">When should 13th month pay be given?</button></li>
         <li><button type="button">Do I get 13th month pay if I resigned?</button></li>
-        <li><button type="button">How is overtime pay computed?</button></li>
+        <li><button type="button">How much extra is overtime pay on a regular workday?</button></li>
         <li><button type="button">Ilang araw ang paternity leave?</button></li>
       </ul>
     </section>
@@ -245,17 +249,23 @@
 
   <script>
     const storageKey = 'askhandbook-invite-code';
-    const fragment = new URLSearchParams(location.hash.slice(1));
-    let inviteCode = fragment.get('code') ?? '';
+    let inviteCode = '';
 
-    if (fragment.has('code')) {
+    // Takes the code out of an invite link (/#code=...) and out of the address bar.
+    function readInviteLink() {
+      const fragment = new URLSearchParams(location.hash.slice(1));
+      if (!fragment.has('code')) return false;
+      inviteCode = fragment.get('code');
       history.replaceState(history.state, '', location.pathname + location.search);
       try {
         sessionStorage.setItem(storageKey, inviteCode);
       } catch {
         // The invite code remains available until this page is closed or reloaded.
       }
-    } else {
+      return true;
+    }
+
+    if (!readInviteLink()) {
       try {
         inviteCode = sessionStorage.getItem(storageKey) ?? '';
       } catch {
@@ -274,6 +284,21 @@
     const handbook = 'https://nwpc.dole.gov.ph/wp-content/uploads/2024/11/Workers-Statutory-Monetary-Benefits-Handbook-2024-Edition.pdf';
     const responseError = 'AskHandbook could not load a result. Please try again later.';
     let waiting = false;
+    let inviteRefused = false;
+
+    // Pasting an invite link while the page is open changes the address without a reload.
+    window.addEventListener('hashchange', () => {
+      if (readInviteLink() && inviteRefused && !waiting) {
+        inviteRefused = false;
+        status.textContent = 'Invite link received. Press Ask to try again.';
+      }
+    });
+
+    // On a phone the result can land below the screen. The answer comes last, so it wins.
+    function scrollToResult() {
+      sources.scrollIntoView({ block: 'nearest' });
+      status.scrollIntoView({ block: 'nearest' });
+    }
 
     function updateCount() {
       const length = [...question.value.trim()].length;
@@ -333,16 +358,19 @@
       sources.hidden = true;
       sourceList.replaceChildren();
       status.lang = 'en';
+      inviteRefused = false;
       const value = question.value.trim();
       if (!value || [...value].length > questionLimit) {
         question.setAttribute('aria-invalid', 'true');
         status.textContent = 'Type a question of 1 to 300 characters.';
+        scrollToResult();
         return;
       }
 
       waiting = true;
       askButton.setAttribute('aria-disabled', 'true');
       status.textContent = 'Looking in the handbook…';
+      scrollToResult();
 
       try {
         let response;
@@ -365,6 +393,7 @@
 
         const result = await response.json();
         if (!response.ok) {
+          inviteRefused = response.status === 401;
           status.textContent = typeof result?.detail === 'string' ? result.detail : responseError;
           return;
         }
@@ -392,6 +421,7 @@
       } finally {
         waiting = false;
         askButton.removeAttribute('aria-disabled');
+        scrollToResult();
       }
     });
   </script>
