@@ -30,7 +30,9 @@ Checked 2026-12-23. Free plans can change.
 
 **Gemini free tier** ([pricing](https://aistudio.google.com/docs/pricing), [billing](https://aistudio.google.com/docs/billing))
 - Google may use the content sent to it to improve its products. The website must tell visitors.
-- We did not find the daily limit for the main models. Check it in the account.
+- Google does not publish the free limits for our three models. Its [limits page](https://aistudio.google.com/docs/rate-limits) says to check them in the account, that they apply to the whole project, and that they are not guaranteed. The day resets at midnight Pacific time, which is 3 or 4 PM in the Philippines.
+- On 2026-12-24 we sent 17 short requests at once to each answer model. All worked, and the replies did not state any limit.
+- Our limits are 5 questions a minute and 50 a day. **These are cautious estimates, not Google's numbers.** At worst, that is 10 calls a minute and 100 a day for each model. Change them with `QUESTIONS_PER_MINUTE` and `QUESTIONS_PER_DAY`.
 - Do not link a billing account.
 - [Google's terms](https://aistudio.google.com/docs/terms) do not allow offering an app on the free tier to users in the European Economic Area, Switzerland or the UK, or an app likely to be used by under-18s.
 - Do not send personal or confidential information. Google staff may read what is sent.
