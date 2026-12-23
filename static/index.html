@@ -187,6 +187,12 @@
       border-color: var(--blue);
     }
 
+    #examples button[aria-disabled="true"] {
+      border-color: transparent;
+      color: var(--secondary);
+      cursor: wait;
+    }
+
     summary {
       cursor: pointer;
       color: var(--secondary);
@@ -225,7 +231,7 @@
         <li><button type="button">When should 13th month pay be given?</button></li>
         <li><button type="button">Do I get 13th month pay if I resigned?</button></li>
         <li><button type="button">How much extra is overtime pay on a regular workday?</button></li>
-        <li><button type="button">Ilang araw ang paternity leave?</button></li>
+        <li><button type="button" lang="fil">Ilang araw ang paternity leave?</button></li>
       </ul>
     </section>
 
@@ -276,6 +282,7 @@
     const form = document.getElementById('ask-form');
     const question = document.getElementById('question');
     const count = document.getElementById('question-count');
+    const examples = document.querySelectorAll('#examples button');
     const askButton = document.getElementById('ask-button');
     const status = document.getElementById('status');
     const sources = document.getElementById('sources');
@@ -283,6 +290,7 @@
     const questionLimit = 300;
     const handbook = 'https://nwpc.dole.gov.ph/wp-content/uploads/2024/11/Workers-Statutory-Monetary-Benefits-Handbook-2024-Edition.pdf';
     const responseError = 'AskHandbook could not load a result. Please try again later.';
+    const inviteReceived = 'Invite link received. Press Ask to try again.';
     let waiting = false;
     let inviteRefused = false;
 
@@ -290,14 +298,34 @@
     window.addEventListener('hashchange', () => {
       if (readInviteLink() && inviteRefused && !waiting) {
         inviteRefused = false;
-        status.textContent = 'Invite link received. Press Ask to try again.';
+        status.textContent = inviteReceived;
       }
     });
 
     // On a phone the result can land below the screen. The answer comes last, so it wins.
+    // An answer taller than the screen is shown from its first line.
     function scrollToResult() {
       sources.scrollIntoView({ block: 'nearest' });
-      status.scrollIntoView({ block: 'nearest' });
+      const isTall = status.offsetHeight > window.innerHeight - 40;
+      status.scrollIntoView({ block: isTall ? 'start' : 'nearest' });
+    }
+
+    // The question stays as it was sent, so the answer never appears under another one.
+    function setWaiting(value) {
+      waiting = value;
+      question.readOnly = value;
+      for (const button of [askButton, ...examples]) {
+        if (value) button.setAttribute('aria-disabled', 'true');
+        else button.removeAttribute('aria-disabled');
+      }
+    }
+
+    function clearResult() {
+      sources.hidden = true;
+      sourceList.replaceChildren();
+      status.textContent = '';
+      status.lang = 'en';
+      inviteRefused = false;
     }
 
     function updateCount() {
@@ -336,8 +364,10 @@
       sources.hidden = items.length === 0;
     }
 
-    for (const example of document.querySelectorAll('#examples button')) {
+    for (const example of examples) {
       example.addEventListener('click', () => {
+        if (waiting) return;
+        clearResult();
         question.value = example.textContent;
         question.removeAttribute('aria-invalid');
         updateCount();
@@ -355,10 +385,7 @@
       event.preventDefault();
       if (waiting) return;
 
-      sources.hidden = true;
-      sourceList.replaceChildren();
-      status.lang = 'en';
-      inviteRefused = false;
+      clearResult();
       const value = question.value.trim();
       if (!value || [...value].length > questionLimit) {
         question.setAttribute('aria-invalid', 'true');
@@ -367,8 +394,8 @@
         return;
       }
 
-      waiting = true;
-      askButton.setAttribute('aria-disabled', 'true');
+      setWaiting(true);
+      const sentCode = inviteCode;
       status.textContent = 'Looking in the handbook…';
       scrollToResult();
 
@@ -379,7 +406,7 @@
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'X-Invite-Code': inviteCode,
+              'X-Invite-Code': sentCode,
             },
             body: JSON.stringify({ question: value }),
             signal: AbortSignal.timeout(110000),
@@ -393,6 +420,11 @@
 
         const result = await response.json();
         if (!response.ok) {
+          if (response.status === 401 && sentCode !== inviteCode) {
+            // A new invite link was pasted while this question was waiting.
+            status.textContent = inviteReceived;
+            return;
+          }
           inviteRefused = response.status === 401;
           status.textContent = typeof result?.detail === 'string' ? result.detail : responseError;
           return;
@@ -419,8 +451,7 @@
       } catch {
         status.textContent = responseError;
       } finally {
-        waiting = false;
-        askButton.removeAttribute('aria-disabled');
+        setWaiting(false);
         scrollToResult();
       }
     });

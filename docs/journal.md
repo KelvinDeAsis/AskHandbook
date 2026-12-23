@@ -15,6 +15,8 @@ Newest entry first.
 **Problems and fixes**
 - An invite link pasted while the page was already open was ignored until a reload. The page now reads it right away.
 - On a phone, the answer appeared below the screen, so it looked as if nothing had happened. The page now scrolls to it.
+- A review by another AI model found that someone could pick another example while waiting, and the first answer then appeared under the wrong question. The question is now locked until the answer arrives.
+- The same review found that a very long answer was shown from its end, and that a link pasted while waiting still got the "needs a valid invite link" message. Both are fixed.
 - "How is overtime pay computed?" got a vague answer: "rates vary according to the day". The example now asks about a regular workday, and the answer gives the 25% rate and the formula.
 
 ## 2026-12-24: New name
