@@ -25,6 +25,7 @@ Checked 2026-12-23. Free plans can change.
 **Gemini models**
 - `gemini-embedding-001` turns text into searchable form.
 - `gemini-3.5-flash-lite` writes the answers. `gemini-3.1-flash-lite` is the backup when the first is busy.
+- One question makes at most 4 answer calls (2 to each model) and 2 search calls.
 - We tried the larger Flash models (3.5 to 3.8) on 2026-12-23. All of them failed four times out of four, because Google's free service was overloaded.
 
 **Gemini free tier** ([pricing](https://aistudio.google.com/docs/pricing), [billing](https://aistudio.google.com/docs/billing))

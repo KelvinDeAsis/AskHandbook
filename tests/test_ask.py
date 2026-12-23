@@ -30,38 +30,57 @@ CHUNKS = [
           "(basic wage x 300%)", [{"printed_page": 18, "pdf_page": 28}]),
     *[Chunk(f"c{n:03}", "3. FILLER", "Nothing about tea here.",
             [{"printed_page": 9, "pdf_page": 19}]) for n in range(4, CHUNKS_PER_SEARCH + 1)],
-    # The least similar chunk, so it is in the index but never retrieved.
+    # The least similar chunks: in the index, but only a second search retrieves them.
+    Chunk("c098", "4. PIE > B. Crusts", "Crusts are thin.",
+          [{"printed_page": 11, "pdf_page": 21}]),
     Chunk("c099", "4. PIE > A. Pies", "Pies are served at noon.",
           [{"printed_page": 10, "pdf_page": 20}]),
 ]
-VECTORS = [[1, 0]] * CHUNKS_PER_SEARCH + [[-1, 0]]
+VECTORS = [[1, 0]] * CHUNKS_PER_SEARCH + [[0, -1], [-1, 0]]
 TEA = ("c001", "Tea is at three.")
+PIE = ("c099", "Pies are served at noon.")
 
 
 class FakeEmbeddings(Embeddings):
-    """Puts every question next to the first chunk, and refuses to embed documents."""
+    """Puts every query next to the first chunk, except the ones below. Never embeds documents."""
+
+    results = {"pie time": [-1.0, 0.0], "crust time": [0.1, -1.0],
+               "broken search": RuntimeError("no result for: broken search")}
+
+    def __init__(self):
+        self.queries = []
 
     def embed_query(self, text):
-        return [1.0, 0.1]
+        self.queries.append(text)
+        result = self.results.get(text, [1.0, 0.1])
+        if isinstance(result, Exception):
+            raise result
+        return result
 
     def embed_documents(self, texts):
         raise AssertionError("The app must not embed the handbook")
 
 
 class FakeChat:
-    """Replies with fixed text, in the shape the real model gives with include_raw=True."""
+    """Replies with fixed text, in the shape the real model gives with include_raw=True.
 
-    def __init__(self, reply):
-        self.reply = reply
+    A list holds one reply per call. Anything else is the reply to every call.
+    """
+
+    def __init__(self, replies):
+        self.replies = replies
         self.prompts = []
 
     def with_structured_output(self, schema, include_raw=False):
         assert include_raw
         def answer(messages):
             self.prompts.append(messages)
-            if isinstance(self.reply, Exception):
-                raise self.reply
-            return {"raw": AIMessage(self.reply), "parsed": None, "parsing_error": None}
+            reply = self.replies
+            if isinstance(reply, list):
+                reply = reply[len(self.prompts) - 1]
+            if isinstance(reply, Exception):
+                raise reply
+            return {"raw": AIMessage(reply), "parsed": None, "parsing_error": None}
 
         return RunnableLambda(answer)
 
@@ -74,6 +93,17 @@ def reply(answered=True, text="At three.", sources=None, better_query="", langua
         "sources": [{"chunk_id": chunk_id, "quote": quote} for chunk_id, quote in sources],
     })
 
+
+def refusal(better_query="pie time", **changes):
+    return reply(answered=False, text="", better_query=better_query, **changes)
+
+
+REFUSAL = {
+    "answered": False,
+    "language": "en",
+    "text": "I couldn't find enough support in this handbook.",
+    "sources": [],
+}
 
 # Replies that must never reach the visitor, neither as an answer nor as a refusal.
 BAD_REPLIES = [
@@ -114,11 +144,12 @@ def ask(index_path):
         chat = FakeChat(chat_reply if chat_reply is not None else reply())
         backup = FakeChat(backup_reply)
         chats = [chat] if backup_reply is None else [chat, backup]
+        embeddings = FakeEmbeddings()
         settings = fake_settings(index_path, invite_code=invite_code)
         headers = {} if code is None else {"X-Invite-Code": code}
-        with TestClient(create_app(settings, chats, FakeEmbeddings())) as client:
+        with TestClient(create_app(settings, chats, embeddings)) as client:
             response = client.post("/api/ask", json={"question": question}, headers=headers)
-        response.chat, response.backup = chat, backup
+        response.chat, response.backup, response.queries = chat, backup, embeddings.queries
         return response
 
     return send
@@ -213,15 +244,120 @@ def test_503_when_both_models_fail(ask):
 
 
 def test_explicit_refusal(ask):
-    response = ask(reply(answered=False, text="Something else", better_query="tea time"))
+    response = ask(reply(answered=False, text="Something else"))
+    assert response.status_code == 200
+    assert response.json() == {**REFUSAL, "searched_again": False}
+
+
+def test_second_search_finds_the_answer(ask):
+    response = ask([refusal(" pie time "), reply(text="At noon.", sources=[PIE])])
     assert response.status_code == 200
     assert response.json() == {
-        "answered": False,
+        "answered": True,
         "language": "en",
-        "text": "I couldn't find enough support in this handbook.",
-        "sources": [],
-        "searched_again": False,
+        "text": "At noon.",
+        "sources": [{
+            "pages": [{"printed_page": 10, "pdf_page": 20}],
+            "heading": "4. PIE > A. Pies",
+            "excerpt": "Pies are served at noon.",
+        }],
+        "searched_again": True,
     }
+    assert response.queries == ["When is tea?", "pie time"]
+    first, second = [messages[-1].content for messages in response.chat.prompts]
+    assert "c099" not in first
+    assert "When is tea?" in second
+    for chunk_id in [f"c{n:03}" for n in range(1, CHUNKS_PER_SEARCH + 1)] + ["c099"]:
+        assert second.count(f'<chunk id="{chunk_id}"') == 1
+
+
+def test_second_answer_may_cite_chunks_from_both_searches(ask):
+    answer = ask([refusal(), reply(sources=[PIE, TEA])]).json()
+    assert [s["excerpt"] for s in answer["sources"]] == [TEA[1], PIE[1]]
+
+
+@pytest.mark.parametrize("first_reply", [reply(better_query="pie time"), refusal(""), refusal(" ")])
+def test_no_second_search_after_an_answer_or_without_a_better_query(ask, first_reply):
+    response = ask(first_reply)
+    assert response.status_code == 200
+    assert response.json()["searched_again"] is False
+    assert len(response.queries) == len(response.chat.prompts) == 1
+
+
+def test_only_one_extra_search_even_if_another_query_is_offered(ask, caplog):
+    response = ask([refusal(), refusal("crust time")])
+    assert response.json() == {**REFUSAL, "searched_again": True}
+    assert response.queries == ["When is tea?", "pie time"]
+    assert len(response.chat.prompts) == 2
+    assert caplog.records == []
+
+
+def test_refusal_after_the_second_search_keeps_the_language_and_the_wage_site(ask):
+    text = ask([refusal(), refusal(language="Taglish")], question="Minimum wage?").json()["text"]
+    assert text.startswith("Wala akong nakitang")
+    assert "https://nwpc.dole.gov.ph" in text
+
+
+def test_model_is_not_asked_again_without_new_chunks(ask, caplog):
+    response = ask(refusal("tea time"))
+    assert response.json() == {**REFUSAL, "searched_again": True}
+    assert response.queries == ["When is tea?", "tea time"]
+    assert len(response.chat.prompts) == 1
+    assert caplog.records == []
+
+
+@pytest.mark.parametrize("bad_reply", BAD_REPLIES)
+def test_failure_after_the_second_search_gives_the_refusal(ask, bad_reply):
+    response = ask([refusal("crust time"), bad_reply], backup_reply=bad_reply)
+    assert response.status_code == 200
+    assert response.json() == {**REFUSAL, "searched_again": True}
+    assert len(response.chat.prompts) == 2
+    assert len(response.backup.prompts) == 1
+
+
+def test_backup_model_answers_after_the_second_search(ask, caplog):
+    response = ask([refusal(), RuntimeError("busy")], backup_reply=reply(sources=[PIE]))
+    assert response.json()["answered"] is True
+    assert response.json()["searched_again"] is True
+    assert caplog.records == []
+
+
+def test_refusal_by_the_backup_model_also_starts_a_second_search(ask):
+    response = ask([RuntimeError("busy"), reply(sources=[PIE])], backup_reply=refusal())
+    assert response.json()["answered"] is True
+    assert response.json()["searched_again"] is True
+    assert len(response.backup.prompts) == 1  # the second round starts with the main model
+
+
+def test_most_calls_one_question_can_make(ask):
+    response = ask(RuntimeError("busy"), backup_reply=[refusal(), refusal("crust time")])
+    assert response.json() == {**REFUSAL, "searched_again": True}
+    assert len(response.chat.prompts) == len(response.backup.prompts) == 2
+    assert len(response.queries) == 2
+
+
+def test_failed_second_search_gives_the_refusal(ask):
+    response = ask(refusal("broken search"))
+    assert response.status_code == 200
+    assert response.json() == {**REFUSAL, "searched_again": False}
+    assert len(response.chat.prompts) == 1
+
+
+@pytest.mark.parametrize(("better_query", "names"), [
+    ("pie time", "ServiceFailure from RuntimeError"), ("broken search", "RuntimeError"),
+])
+def test_failure_behind_a_refusal_is_logged_without_the_question(ask, caplog, better_query, names):
+    ask([refusal(better_query), RuntimeError("failed on: When is tea?")])
+    [record] = caplog.records
+    assert record.levelname == "WARNING"
+    assert record.getMessage().endswith(": " + names)
+    assert "tea" not in caplog.text and better_query not in caplog.text
+
+
+def test_failed_first_search_is_503(ask):
+    response = ask(question="broken search")
+    assert response.status_code == 503
+    assert response.chat.prompts == []
 
 
 @pytest.mark.parametrize("question", [

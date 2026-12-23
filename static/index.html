@@ -160,7 +160,7 @@
       <button id="ask-button" type="submit">Ask</button>
     </form>
 
-    <p id="status" role="status"></p>
+    <p id="status" role="status" aria-atomic="true"></p>
     <section id="sources" aria-labelledby="sources-title" hidden>
       <h2 id="sources-title">Handbook pages</h2>
       <ul id="source-list"></ul>
@@ -265,7 +265,7 @@
               'X-Invite-Code': inviteCode,
             },
             body: JSON.stringify({ question: value }),
-            signal: AbortSignal.timeout(60000),
+            signal: AbortSignal.timeout(110000),
           });
         } catch (error) {
           status.textContent = error.name === 'TimeoutError'
@@ -287,7 +287,16 @@
 
         const language = result.language === 'fil' ? 'fil' : 'en';
         status.lang = language;
-        status.textContent = result.text;
+        const reply = [result.text];
+        if (result.searched_again === true) {
+          const notice = document.createElement('span');
+          notice.className = 'notes';
+          notice.textContent = language === 'fil'
+            ? 'Dalawang beses naghanap ang CiteWise sa handbook para sa tanong na ito.'
+            : 'CiteWise searched the handbook twice for this question.';
+          reply.push('\n', notice);
+        }
+        status.replaceChildren(...reply);
         if (result.answered) showSources(result.sources);
       } catch {
         status.textContent = responseError;
