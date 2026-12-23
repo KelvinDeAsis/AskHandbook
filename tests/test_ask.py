@@ -267,12 +267,14 @@ def test_second_search_finds_the_answer(ask):
     first, second = [messages[-1].content for messages in response.chat.prompts]
     assert "c099" not in first
     assert "When is tea?" in second
+    assert TEA[1] in second and PIE[1] in second
     for chunk_id in [f"c{n:03}" for n in range(1, CHUNKS_PER_SEARCH + 1)] + ["c099"]:
         assert second.count(f'<chunk id="{chunk_id}"') == 1
 
 
-def test_second_answer_may_cite_chunks_from_both_searches(ask):
-    answer = ask([refusal(), reply(sources=[PIE, TEA])]).json()
+def test_second_answer_shows_only_real_quotes_from_both_searches(ask):
+    invented = ("c099", "Pies are free on Mondays.")
+    answer = ask([refusal(), reply(sources=[PIE, invented, TEA])]).json()
     assert [s["excerpt"] for s in answer["sources"]] == [TEA[1], PIE[1]]
 
 
@@ -347,8 +349,9 @@ def test_failed_second_search_gives_the_refusal(ask):
     ("pie time", "ServiceFailure from RuntimeError"), ("broken search", "RuntimeError"),
 ])
 def test_failure_behind_a_refusal_is_logged_without_the_question(ask, caplog, better_query, names):
+    caplog.set_level("DEBUG")
     ask([refusal(better_query), RuntimeError("failed on: When is tea?")])
-    [record] = caplog.records
+    [record] = [r for r in caplog.records if r.name == "uvicorn.error"]
     assert record.levelname == "WARNING"
     assert record.getMessage().endswith(": " + names)
     assert "tea" not in caplog.text and better_query not in caplog.text

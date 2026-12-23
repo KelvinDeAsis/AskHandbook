@@ -10,7 +10,7 @@ It is a small example of a RAG system built with LangChain, LangGraph and FastAP
 2. FastAPI receives it and checks the invite code and the usage limits.
 3. LangChain searches the handbook for the parts that match the question.
 4. Gemini, Google's AI, reads those parts and writes an answer, or says they are not enough.
-5. If they are not enough, Gemini suggests a better search phrase. LangGraph searches once more, and Gemini reads the old and new parts together. The page says that the app searched twice.
+5. If they are not enough, Gemini suggests a better search phrase. LangGraph searches once more. If that finds new parts, Gemini reads the old and new ones together. The page says that the app searched twice.
 6. The app checks that the sources are real, then shows the answer with page links.
 
 ## Progress

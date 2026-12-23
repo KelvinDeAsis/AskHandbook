@@ -22,7 +22,7 @@ Newest entry first.
 **Problems and fixes**
 - A second search only starts when the AI admits it lacks support. It cannot catch an answer that sounds complete but is not.
 - Google also limits questions per minute. After about 15 calls in a row, the main model refused for a short time and the backup answered.
-- A question can now take up to 100 seconds in the worst case, so the page waits 110 seconds instead of 60. The live questions with two searches took 3 to 18 seconds.
+- A question can now take about 100 seconds in the worst case, so the page waits 110 seconds instead of 60. The live questions with two searches took 3 to 18 seconds.
 
 ## 2026-12-23: Step 1, ask a question and get an answer with pages
 
