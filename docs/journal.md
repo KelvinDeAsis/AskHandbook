@@ -2,6 +2,28 @@
 
 Newest entry first.
 
+## 2026-12-24: Step 2, search again when results are weak
+
+**Done**
+- When the AI says the handbook parts are not enough, the app now searches once more with the AI's better search phrase, then asks again.
+- The AI sees the parts from both searches, so it does not lose what the first one found.
+- The page tells the visitor when the app searched twice, in English or Filipino.
+- Counted the most calls one question can make: 4 to the answer models (2 each) and 2 to the search model. Step 3 sets its limits from this.
+
+**Does the second search help?** Yes, but it is rarely needed.
+- We tried about 80 questions on the search alone. It usually found the right part the first time, even with slang or Filipino.
+- We then asked 8 live questions: 6 chosen because the first search missed, and 2 the handbook does not cover.
+- On 4 of the 6, the AI said the parts were not enough. The second search led to an answer for 3 of them: 2 in English and 1 in Filipino. The fourth, in Filipino, was still refused.
+- On the other 2, the AI answered from what it had, so there was no second search. One of those answers, on the days for each kind of leave, left out maternity leave and special leave for women.
+- Both questions the handbook does not cover were still refused after the second search.
+- We asked those 4 questions again, for 17 runs in total. In 14 runs the AI said the parts were not enough, and the second search then led to an answer 11 times. In the other 3 runs the AI gave a real quote that did not quite answer the question, so there was no second search.
+- This is a small, hand-picked set. Step 4 measures it properly.
+
+**Problems and fixes**
+- A second search only starts when the AI admits it lacks support. It cannot catch an answer that sounds complete but is not.
+- Google also limits questions per minute. After about 15 calls in a row, the main model refused for a short time and the backup answered.
+- A question can now take about 100 seconds in the worst case, so the page waits 110 seconds instead of 60. The live questions with two searches took 3 to 18 seconds.
+
 ## 2026-12-23: Step 1, ask a question and get an answer with pages
 
 **Done**

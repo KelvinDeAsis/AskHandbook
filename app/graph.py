@@ -1,6 +1,10 @@
 """The LangGraph pipeline: retrieve -> answer -> check.
 
 If check rejects a reply, the graph goes back to answer, which asks the backup model.
+If the reply is a refusal with a better search query, the graph goes back to retrieve, once. If that
+second round fails, the first refusal stands.
+
+Worst case for one question: 4 chat calls (2 per model) and 2 embedding calls.
 """
 
 import re
@@ -100,7 +104,10 @@ class State(TypedDict, total=False):
     models_tried: int
     reply: HandbookAnswer | None  # None if the model failed or broke the format
     error: Exception | None
-    accepted: bool
+    next_step: str  # the node to run next, or END
+    second_round: bool
+    searched_again: bool  # the second search worked, whatever happened after it
+    second_round_error: Exception | None  # hidden from the visitor, for the log
     answered: bool
     language: str
     text: str
@@ -165,8 +172,19 @@ def build_graph(store: VectorStore, chat_models: list):
               for chat in chat_models]
 
     def retrieve(state: State) -> State:
-        chunks = store.similarity_search(state["search_query"], k=CHUNKS_PER_SEARCH)
-        return {"chunks": chunks, "models_tried": 0}
+        """Search. The second search adds its new chunks to the first ones."""
+        try:
+            found = store.similarity_search(state["search_query"], k=CHUNKS_PER_SEARCH)
+        except Exception as failure:
+            if not state.get("second_round"):
+                raise
+            return {"second_round_error": failure, "next_step": END}
+        shown = state.get("chunks", [])
+        shown_ids = {chunk.id for chunk in shown}
+        new = [chunk for chunk in found if chunk.id not in shown_ids]
+        return {"chunks": shown + new, "models_tried": 0,
+                "searched_again": state.get("second_round", False),
+                "next_step": "answer" if new or not state.get("second_round") else END}
 
     def answer(state: State) -> State:
         """Ask the next model: the main one first, then the backup."""
@@ -188,29 +206,36 @@ def build_graph(store: VectorStore, chat_models: list):
                 text = REFUSALS[language]
                 if MINIMUM_WAGE.search(state["question"]):
                     text += " " + WAGE_REFERRALS[language]
-                return {"accepted": True, "answered": False, "language": language,
-                        "text": text, "sources": []}
+                refusal = {"answered": False, "language": language, "text": text, "sources": []}
+                better_query = reply.better_query.strip()
+                if better_query and not state.get("second_round"):
+                    return {**refusal, "search_query": better_query, "second_round": True,
+                            "next_step": "retrieve"}
+                return {**refusal, "next_step": END}
             sources = verify_sources(reply.sources, state["chunks"])
             if reply.answered and sources and reply.text.strip():
                 text = reply.text.strip()
                 if any(CONTRADICTION in normalise(s.chunk.page_content) for s in sources):
                     text += "\n\n" + CONTRADICTION_NOTES[language]
-                return {"accepted": True, "answered": True, "language": language,
-                        "text": text, "sources": sources}
-        if state["models_tried"] == len(models):
-            raise ServiceFailure("No model gave a usable reply.") from state["error"]
-        return {"accepted": False}
+                return {"answered": True, "language": language, "text": text, "sources": sources,
+                        "next_step": END}
+        if state["models_tried"] < len(models):
+            return {"next_step": "answer"}
+        failure = ServiceFailure("No model gave a usable reply.")
+        failure.__cause__ = state["error"]
+        if not state.get("second_round"):
+            raise failure
+        return {"second_round_error": failure, "next_step": END}  # the first refusal stands
 
     def next_step(state: State) -> str:
-        return END if state["accepted"] else "answer"
+        return state["next_step"]
 
     graph = StateGraph(State)
     graph.add_node("retrieve", retrieve)
     graph.add_node("answer", answer)
     graph.add_node("check", check)
     graph.add_edge(START, "retrieve")
-    graph.add_edge("retrieve", "answer")
+    graph.add_conditional_edges("retrieve", next_step, ["answer", END])
     graph.add_edge("answer", "check")
-    # Slice 2 adds a third choice here: after a refusal, retrieve once more with better_query.
-    graph.add_conditional_edges("check", next_step, ["answer", END])
+    graph.add_conditional_edges("check", next_step, ["answer", "retrieve", END])
     return graph.compile()

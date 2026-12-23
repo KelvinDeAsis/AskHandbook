@@ -10,15 +10,15 @@ It is a small example of a RAG system built with LangChain, LangGraph and FastAP
 2. FastAPI receives it and checks the invite code and the usage limits.
 3. LangChain searches the handbook for the parts that match the question.
 4. Gemini, Google's AI, reads those parts and writes an answer, or says they are not enough.
-5. If they are not enough, LangGraph searches once more with a better question.
+5. If they are not enough, Gemini suggests a better search phrase. LangGraph searches once more. If that finds new parts, Gemini reads the old and new ones together. The page says that the app searched twice.
 6. The app checks that the sources are real, then shows the answer with page links.
 
 ## Progress
 
 | Step | What gets built | Status |
 |---|---|---|
-| 1 | Ask a question and get an answer with page links | In progress |
-| 2 | Search again on weak results, and say when support is missing | To do |
+| 1 | Ask a question and get an answer with page links | Done |
+| 2 | Search again on weak results, and say when support is missing | Done |
 | 3 | Invite link, usage limits, saved examples, finished page | To do |
 | 4 | Test with 30 questions, and the README | To do |
 | 5 | Public website and a 30-second recording | To do |
@@ -34,6 +34,8 @@ It is a small example of a RAG system built with LangChain, LangGraph and FastAP
 **Live questions need an invite link.** Google's free plan cannot be offered to users in the European Economic Area, Switzerland or the UK, or in apps that people under 18 are likely to use. Everyone can see the saved examples.
 
 **The handbook's full text stays off GitHub.** Its notice bars commercial copying without permission. The app credits DOLE, shows short quotes and links to the official PDF.
+
+**Only one extra search.** Each search and answer uses up the free daily limit, and the visitor is waiting. If the second try fails for any reason, the visitor gets the plain "not enough support" message.
 
 ## Words to know
 

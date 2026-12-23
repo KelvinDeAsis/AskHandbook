@@ -127,6 +127,8 @@ def create_app(settings: Settings | None = None, chat_models=None, embeddings=No
             raise HTTPException(
                 503, "The AI service is not available right now. Please try again later."
             ) from None
+        if error := result.get("second_round_error"):
+            logger.warning("Second round failed, so the refusal stands: %s", describe(error))
         return Answer(
             answered=result["answered"],
             language=result["language"],
@@ -135,7 +137,7 @@ def create_app(settings: Settings | None = None, chat_models=None, embeddings=No
                 Source(**source.chunk.metadata, excerpt=source.excerpt)
                 for source in result["sources"]
             ],
-            searched_again=False,
+            searched_again=result["searched_again"],
         )
 
     @app.get("/health")
