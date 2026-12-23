@@ -15,7 +15,7 @@ from docx.shared import Inches, Pt, RGBColor
 
 DOCS = Path(__file__).resolve().parent.parent
 SOURCES = ["guide.md", "tools.md", "journal.md"]
-OUT = Path(__file__).with_name("CiteWise Project Guide.docx")
+OUT = Path(__file__).with_name("AskHandbook Project Guide.docx")
 BLACK = RGBColor(0, 0, 0)
 TOKEN = re.compile(r"\*\*(.+?)\*\*|\[([^\]]+)\]\(<?([^)>]+)>?\)|`([^`]+)`")
 
@@ -123,7 +123,7 @@ def set_styles(doc):
 def add_page_number(doc):
     paragraph = doc.sections[0].footer.paragraphs[0]
     paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    paragraph.add_run("CiteWise project guide, page ")
+    paragraph.add_run("AskHandbook project guide, page ")
     field = element("w:fldSimple", instr="PAGE")
     paragraph._p.append(field)
 
@@ -166,10 +166,10 @@ def main():
     section.page_width, section.page_height = Inches(8.5), Inches(11)
     section.left_margin = section.right_margin = Inches(1)
     set_styles(doc)
-    doc.core_properties.title = "CiteWise Project Guide"
+    doc.core_properties.title = "AskHandbook Project Guide"
     doc.core_properties.author = ""
-    doc.add_paragraph("CiteWise Project Guide", style="Title")
-    add_text(doc.add_paragraph(), "This guide explains what CiteWise does, how it works, which "
+    doc.add_paragraph("AskHandbook Project Guide", style="Title")
+    add_text(doc.add_paragraph(), "This guide explains what AskHandbook does, how it works, which "
              "tools it uses and why, and what was done on each date. Start with the first "
              "section to understand the app, and use the others to look things up.")
     for number, name in enumerate(SOURCES):

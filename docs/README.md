@@ -1,6 +1,6 @@
-# CiteWise documentation
+# AskHandbook documentation
 
-CiteWise is a free demo that answers questions about a handbook and shows the page each answer came from.
+AskHandbook is a free demo that answers questions about a handbook and shows the page each answer came from.
 
 **Status (2026-12-23):** building step 1.
 
@@ -8,7 +8,7 @@ CiteWise is a free demo that answers questions about a handbook and shows the pa
 
 | File | What it holds |
 |---|---|
-| [word/CiteWise Project Guide.docx](<word/CiteWise Project Guide.docx>) | Everything below in one Word document |
+| [word/AskHandbook Project Guide.docx](<word/AskHandbook Project Guide.docx>) | Everything below in one Word document |
 | [guide.md](guide.md) | How the app works, progress, choices and terms |
 | [journal.md](journal.md) | What we did, by date, from the start |
 | [tools.md](tools.md) | Every tool and service, why we use it, and its limits |

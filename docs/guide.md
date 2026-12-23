@@ -1,6 +1,6 @@
-# How CiteWise works
+# How AskHandbook works
 
-CiteWise is a free web page that answers questions about one handbook: the 2024 DOLE Handbook on Workers' Statutory Monetary Benefits. Each answer shows the pages it came from, so readers can check it. When the app cannot find enough support in the handbook, it says so.
+AskHandbook is a free web page that answers questions about one handbook: the 2024 DOLE Handbook on Workers' Statutory Monetary Benefits. Each answer shows the pages it came from, so readers can check it. When the app cannot find enough support in the handbook, it says so.
 
 It is a small example of a RAG system built with LangChain, LangGraph and FastAPI. RAG means the app finds the right parts of a document first, and then an AI writes an answer from those parts only.
 
