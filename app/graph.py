@@ -1,6 +1,11 @@
-"""The LangGraph pipeline: retrieve -> answer -> check."""
+"""The LangGraph pipeline: retrieve -> answer -> check.
 
-from typing import Any, Literal, TypedDict
+If check rejects a reply, the graph goes back to answer, which asks the backup model.
+"""
+
+import re
+from dataclasses import dataclass
+from typing import Literal, TypedDict
 
 from langchain_core.documents import Document
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -9,7 +14,14 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
 CHUNKS_PER_SEARCH = 6
-REFUSAL = "I couldn't find enough support in this handbook."
+REFUSALS = {
+    "en": "I couldn't find enough support in this handbook.",
+    "fil": "Wala akong nakitang sapat na batayan sa handbook na ito.",
+}
+MIN_QUOTE_WORDS = 3  # "the" is in every chunk, so it supports nothing
+MAX_QUOTE_LENGTH = 400  # the prompt asks for 300; longer quotes are cut when shown
+# What build_index.py adds to the handbook text: "[note a]" and "[editor: our warning]".
+ADDED_MARKS = re.compile(r"\s*\[(?:note \w+|editor: [^\]]*)\]")
 
 RULES = """\
 You answer questions about the DOLE Handbook on Workers' Statutory Monetary Benefits,
@@ -24,11 +36,20 @@ You answer questions about the DOLE Handbook on Workers' Statutory Monetary Bene
   that combination.
 - The minimum wage amounts are not in this text. If asked for one, set answered to true only if
   the text supports your reply, and send the person to https://nwpc.dole.gov.ph.
-- If a rule contradicts itself (for example its words and its formula give different rates), say
-  so, give both versions, and suggest checking with DOLE.
+- Text in [editor: ...] is this site's warning about the rule just before it. If your answer uses
+  that rule, add the whole warning to it, in the language of the question and without the
+  brackets. Never quote it as handbook text.
 - If the text does not support an answer, set answered to false.
+- For every chunk that supports the answer, give its id and a quote: one or two sentences, at most
+  300 characters, copied word for word from that chunk in the original English. Never translate,
+  shorten or fix a quote. Give two quotes instead of joining separate passages.
 - Keep the answer short and in plain text. Do not write page numbers or chunk ids in it.
 """
+
+
+class Citation(BaseModel):
+    chunk_id: str = Field(description="Id of a chunk that supports the answer.")
+    quote: str = Field(description="The supporting passage, copied word for word from that chunk.")
 
 
 class HandbookAnswer(BaseModel):
@@ -39,24 +60,36 @@ class HandbookAnswer(BaseModel):
     )
     answered: bool = Field(description="True only if the handbook text supports the answer.")
     text: str = Field(description="The answer, in that language. Empty if answered is false.")
-    chunk_ids: list[str] = Field(description="Ids of the chunks that support the answer.")
+    sources: list[Citation] = Field(
+        description="The passages that support the answer. Empty if answered is false."
+    )
     better_query: str = Field(
         description="If answered is false, a better search phrase in English. Otherwise empty."
     )
 
 
 class ServiceFailure(Exception):
-    """The model's reply cannot be used. This is not the same as a refusal."""
+    """No model gave a reply that can be used. This is not the same as a refusal."""
+
+
+@dataclass(frozen=True)
+class Source:
+    chunk: Document
+    excerpt: str  # words that are really in the chunk
 
 
 class State(TypedDict, total=False):
     question: str
     search_query: str
     chunks: list[Document]
-    reply: Any
+    models_tried: int
+    reply: HandbookAnswer | None  # None if the model failed or broke the format
+    error: Exception | None
+    accepted: bool
     answered: bool
+    language: str
     text: str
-    sources: list[Document]
+    sources: list[Source]
 
 
 def format_prompt(question: str, chunks: list[Document]) -> str:
@@ -68,31 +101,87 @@ def format_prompt(question: str, chunks: list[Document]) -> str:
     return f"<handbook>\n{handbook_text}\n</handbook>\n\n<question>\n{question}\n</question>"
 
 
-def check(state: State) -> State:
-    """Accept only a refusal, or an answer that cites chunks we really retrieved."""
-    reply = state["reply"]
-    if not isinstance(reply, HandbookAnswer):
-        raise ServiceFailure("The model did not return the expected fields.")
-    if not reply.answered:
-        return {"answered": False, "text": REFUSAL, "sources": []}
+def normalise(text: str) -> str:
+    """Remove the differences that do not matter when comparing a quote with the handbook."""
+    text = ADDED_MARKS.sub("", text)
+    text = re.sub("[“”]", '"', re.sub("[‘’]", "'", text))
+    return " ".join(text.split())
 
-    sources = [chunk for chunk in state["chunks"] if chunk.id in reply.chunk_ids]
-    if not sources or not reply.text.strip():
-        raise ServiceFailure("The model gave an answer without text or a real source.")
-    return {"answered": True, "text": reply.text.strip(), "sources": sources}
+
+def find_quote(quote: str, chunk: Document) -> int | None:
+    """Return where the quote starts in the chunk, or None if it is not there word for word."""
+    quote = normalise(quote)
+    if len(quote.split()) < MIN_QUOTE_WORDS:
+        return None
+    # Whole words and numbers only: "30% of the wage" is not a quote from "130% of the wage".
+    whole = rf"(?<!\w)(?<!\d[.,]){re.escape(quote)}(?!\w)(?![.,]\d)"
+    match = re.search(whole, normalise(chunk.page_content))
+    return match.start() if match else None
+
+
+def verify_sources(citations: list[Citation], chunks: list[Document]) -> list[Source]:
+    """Keep the quotes that are really in the retrieved chunks, as one source per chunk."""
+    sources = []
+    for chunk in chunks:
+        found = {}  # where each quote starts -> the quote
+        for citation in citations:
+            start = find_quote(citation.quote, chunk) if citation.chunk_id == chunk.id else None
+            if start is not None:
+                quote = " ".join(ADDED_MARKS.sub("", citation.quote).split())
+                found[start] = max(found.get(start, ""), quote, key=len)
+        quotes = [found[start] for start in sorted(found)]
+        # Drop a quote that is part of another one.
+        quotes = [q for q in quotes if not any(q != other and q in other for other in quotes)]
+        if quotes:
+            sources.append(Source(chunk, " … ".join(shorten(quote) for quote in quotes)))
+    return sources
+
+
+def shorten(quote: str) -> str:
+    if len(quote) <= MAX_QUOTE_LENGTH:
+        return quote
+    return quote[:MAX_QUOTE_LENGTH].rsplit(" ", 1)[0] + "…"
 
 
 def build_graph(store: VectorStore, chat_models: list):
-    # If the first model fails, LangChain asks the next one.
-    first, *backups = [chat.with_structured_output(HandbookAnswer) for chat in chat_models]
-    model = first.with_fallbacks(backups)
+    # include_raw gives the reply's own text. LangChain's parser would quietly repair a reply that
+    # was cut off, so answer() parses the text itself.
+    models = [chat.with_structured_output(HandbookAnswer, include_raw=True)
+              for chat in chat_models]
 
     def retrieve(state: State) -> State:
-        return {"chunks": store.similarity_search(state["search_query"], k=CHUNKS_PER_SEARCH)}
+        chunks = store.similarity_search(state["search_query"], k=CHUNKS_PER_SEARCH)
+        return {"chunks": chunks, "models_tried": 0}
 
     def answer(state: State) -> State:
+        """Ask the next model: the main one first, then the backup."""
         prompt = format_prompt(state["question"], state["chunks"])
-        return {"reply": model.invoke([SystemMessage(RULES), HumanMessage(prompt)])}
+        tried = state["models_tried"]
+        try:
+            message = models[tried].invoke([SystemMessage(RULES), HumanMessage(prompt)])["raw"]
+            reply, error = HandbookAnswer.model_validate_json(message.text, strict=True), None
+        except Exception as failure:  # too busy, no quota, timeout, or a broken reply
+            reply, error = None, failure
+        return {"reply": reply, "error": error, "models_tried": tried + 1}
+
+    def check(state: State) -> State:
+        """Accept only a clear refusal, or an answer with quotes that are really in the chunks."""
+        reply = state["reply"]
+        if reply:
+            language = "en" if reply.language == "English" else "fil"
+            if not reply.answered:
+                return {"accepted": True, "answered": False, "language": language,
+                        "text": REFUSALS[language], "sources": []}
+            sources = verify_sources(reply.sources, state["chunks"])
+            if sources and reply.text.strip():
+                return {"accepted": True, "answered": True, "language": language,
+                        "text": reply.text.strip(), "sources": sources}
+        if state["models_tried"] == len(models):
+            raise ServiceFailure("No model gave a usable reply.") from state["error"]
+        return {"accepted": False}
+
+    def next_step(state: State) -> str:
+        return END if state["accepted"] else "answer"
 
     graph = StateGraph(State)
     graph.add_node("retrieve", retrieve)
@@ -100,7 +189,7 @@ def build_graph(store: VectorStore, chat_models: list):
     graph.add_node("check", check)
     graph.add_edge(START, "retrieve")
     graph.add_edge("retrieve", "answer")
-    # Slice 2 replaces this edge with a choice: search once more with better_query, or check.
     graph.add_edge("answer", "check")
-    graph.add_edge("check", END)
+    # Slice 2 adds a third choice here: after a refusal, retrieve once more with better_query.
+    graph.add_conditional_edges("check", next_step, ["answer", END])
     return graph.compile()

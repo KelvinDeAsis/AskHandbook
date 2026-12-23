@@ -4,8 +4,12 @@ import pytest
 
 from scripts.chunking import (
     MAX_CHARS,
+    Correction,
+    EditorNote,
     Line,
     Skip,
+    add_editor_notes,
+    correct,
     join_hyphenated,
     make_chunks,
     remove_page_number,
@@ -66,6 +70,18 @@ def test_skip_that_matches_nothing_stops_the_build():
         remove_skipped([Line("Keep", 20)], [Skip(20, "Flavour", "Lemon", "table")])
 
 
+def test_missing_multiplication_sign_is_restored_even_across_lines():
+    lines = [Line("(cakes x 130%", 20), Line("130% x number)", 20), Line("130% 130%", 21)]
+    fixed = correct(lines, [Correction(20, "130%", "130% x number", "sign lost")])
+    assert texts(fixed) == ["(cakes x 130% x", "130% x number)", "130% 130%"]
+
+
+@pytest.mark.parametrize("text", ["150% x 130%", "150% 130% and 150% 130%", "1150% 130%"])
+def test_correction_that_does_not_match_exactly_once_stops_the_build(text):
+    with pytest.raises(ValueError, match="150%"):
+        correct([Line(text, 20)], [Correction(20, "150%", "130%", "sign lost")])
+
+
 def chapter(*body):
     return [Line("7", 20, TITLE, True), Line("CAKE", 20, TITLE, True),
             Line("(Rule 1)", 20, BODY, True), *body]
@@ -77,7 +93,7 @@ def test_chunks_carry_chapter_section_and_pages():
         Line("B. Seconds", 20, BODY, True), Line("None.", 21)))
     assert [(c.heading, c.text) for c in chunks] == [
         ("7. CAKE > A. Slices", "(Rule 1)\nOne each."), ("7. CAKE > B. Seconds", "None.")]
-    assert chunks[1].pages == [{"printed_page": 11, "pdf_page": 21}]
+    assert chunks[0].pages == [{"printed_page": 10, "pdf_page": 20}]
 
 
 def test_rule_that_crosses_a_page_stays_whole():
@@ -86,6 +102,16 @@ def test_rule_that_crosses_a_page_stays_whole():
     assert len(chunks) == 1
     assert chunks[0].text.endswith("Each person gets\none slice.")
     assert [page["pdf_page"] for page in chunks[0].pages] == [20, 21]
+
+
+def test_pages_include_the_page_of_the_heading_and_its_footnote():
+    chunks = make_chunks(chapter(
+        Line("A. Slices", 20, BODY, True), Line("One each.", 20),
+        Line("B. Seconds [note b]", 20, BODY, True), Line("[note b] Rarely.", 20, SMALL),
+        Line("None.", 21), Line("Ask again tomorrow.", 22)))
+    pages = [[page["pdf_page"] for page in chunk.pages] for chunk in chunks]
+    assert pages == [[20], [20, 21], [22]]
+    assert chunks[1].text == "None.\nNote b: Rarely."
 
 
 def test_footnote_goes_with_the_text_that_uses_it():
@@ -108,3 +134,15 @@ def test_long_section_splits_between_numbered_items_and_two_pages_at_most():
         assert len(chunk.text) <= MAX_CHARS
         assert len(chunk.pages) <= 2
     assert all(chunk.text[0].isdigit() for chunk in chunks[1:])
+
+
+def test_editor_note_goes_after_its_line():
+    lines = [Line("Cake is free.", 20), Line("(cake x 2)", 20), Line("Tea is free.", 20)]
+    noted = add_editor_notes(lines, [EditorNote(20, "(cake x 2)", "Free, or double?")])
+    assert [line.text for line in noted] == [
+        "Cake is free.", "(cake x 2)", "[editor: Free, or double?]", "Tea is free."]
+
+
+def test_editor_note_without_its_line_stops_the_build():
+    with pytest.raises(ValueError, match="cake"):
+        add_editor_notes([Line("Tea", 20)], [EditorNote(20, "(cake x 2)", "Free?")])

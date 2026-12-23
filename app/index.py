@@ -9,6 +9,8 @@ import numpy as np
 from langchain_core.embeddings import Embeddings
 from langchain_core.vectorstores import InMemoryVectorStore
 
+from app.config import Settings
+
 
 @dataclass(frozen=True)
 class Chunk:
@@ -30,16 +32,18 @@ def save_index(path, pdf_sha256: str, embedding_model: str, chunks: list[Chunk],
     Path(path).write_text(json.dumps(index, ensure_ascii=False), encoding="utf-8")
 
 
-def load_store(path, embedding_model: str, embeddings: Embeddings) -> InMemoryVectorStore:
+def load_store(settings: Settings, embeddings: Embeddings) -> InMemoryVectorStore:
     """Fill LangChain's in-memory store from the file, without embedding the handbook again."""
-    path = Path(path)
+    path = Path(settings.index_path)
     if not path.is_file():
         raise RuntimeError(f"No index at {path}. Build it with scripts/build_index.py.")
     index = json.loads(path.read_text(encoding="utf-8"))
-    if index["embedding_model"] != embedding_model:
+    if index["pdf_sha256"] != settings.handbook_sha256:
+        raise RuntimeError("The index was built from another PDF. Rebuild it from the handbook.")
+    if index["embedding_model"] != settings.embedding_model:
         raise RuntimeError(
             f"The index was built with {index['embedding_model']}, but the app is set to "
-            f"{embedding_model}. Rebuild the index or change EMBEDDING_MODEL."
+            f"{settings.embedding_model}. Rebuild the index or change EMBEDDING_MODEL."
         )
     vectors = np.frombuffer(base64.b64decode(index["vectors"]), dtype="<f2").astype("float32")
     vectors = vectors.reshape(len(index["chunks"]), index["vector_size"])

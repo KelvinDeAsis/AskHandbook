@@ -46,9 +46,29 @@ class Skip:
     reason: str
 
 
+@dataclass(frozen=True)
+class Correction:
+    """Put back the multiplication sign that the PDF lost between `before` and `after`."""
+
+    pdf_page: int
+    before: str
+    after: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class EditorNote:
+    """Our own warning about a rule, placed after the line that says `after`."""
+
+    pdf_page: int
+    after: str
+    text: str
+
+
 @dataclass
 class Section:
     heading: str
+    pdf_page: int  # where the heading is
     lines: list[Line] = field(default_factory=list)
 
 
@@ -97,6 +117,34 @@ def remove_skipped(lines: list[Line], skips: list[Skip]) -> list[Line]:
     return lines
 
 
+def correct(lines: list[Line], corrections: list[Correction]) -> list[Line]:
+    """Apply each correction, which must match exactly once on its page."""
+    lines = list(lines)
+    for fix in corrections:
+        on_page = [i for i, line in enumerate(lines) if line.pdf_page == fix.pdf_page]
+        text = "\n".join(lines[i].text for i in on_page)
+        # \s also matches the end of a line, which stays where it is.
+        pattern = rf"(?<!\w)({re.escape(fix.before)})(\s{re.escape(fix.after)})"
+        text, count = re.subn(pattern, r"\1 x\2", text)
+        if count != 1:
+            raise ValueError(f"PDF page {fix.pdf_page}: expected one {fix.before!r} "
+                             f"{fix.after!r}, found {count}")
+        for i, line_text in zip(on_page, text.split("\n"), strict=True):
+            lines[i] = replace(lines[i], text=line_text)
+    return lines
+
+
+def add_editor_notes(lines: list[Line], notes: list[EditorNote]) -> list[Line]:
+    lines = list(lines)
+    for note in notes:
+        found = [i for i, line in enumerate(lines)
+                 if line.pdf_page == note.pdf_page and line.text == note.after]
+        if len(found) != 1:
+            raise ValueError(f"PDF page {note.pdf_page}: expected one {note.after!r}")
+        lines.insert(found[0] + 1, Line(f"[editor: {note.text}]", note.pdf_page))
+    return lines
+
+
 def join_hyphenated(lines: list[Line]) -> list[Line]:
     """Join "thirteenth-" + "month pay" by moving the first word of the next line up.
 
@@ -114,7 +162,7 @@ def join_hyphenated(lines: list[Line]) -> list[Line]:
 # --- Building chunks ------------------------------------------------------------------------
 
 
-def split_footnotes(lines: list[Line]) -> tuple[list[Line], dict[str, str]]:
+def split_footnotes(lines: list[Line]) -> tuple[list[Line], dict[str, Line]]:
     """Separate the footnotes from the body. Each marker is used once in the whole handbook."""
     body, notes, marker = [], {}, ""
     for line in lines:
@@ -123,9 +171,9 @@ def split_footnotes(lines: list[Line]) -> tuple[list[Line], dict[str, str]]:
             continue
         if start := NOTE.match(line.text):
             marker = start[1]
-            notes[marker] = line.text[start.end():].strip()
+            notes[marker] = replace(line, text=line.text[start.end():].strip())
         else:
-            notes[marker] += " " + line.text
+            notes[marker] = replace(line, text=f"{notes[marker].text} {line.text}")
     return body, notes
 
 
@@ -136,7 +184,7 @@ def split_sections(lines: list[Line]) -> list[Section]:
         if line.size >= TITLE_SIZE:
             if previous != "chapter":
                 chapter = f"{line.text}." if line.text.isdigit() else line.text
-                sections.append(Section(chapter))
+                sections.append(Section(chapter, line.pdf_page))
             else:
                 chapter += f" {line.text}"
                 sections[-1].heading = chapter
@@ -144,7 +192,7 @@ def split_sections(lines: list[Line]) -> list[Section]:
         elif line.text.startswith(CONTACT) or (line.bold and SECTION.match(line.text)):
             title = "Contact details" if line.text.startswith(CONTACT) else line.text
             before = sections[-1]
-            section = Section(f"{chapter} > {title}")
+            section = Section(f"{chapter} > {title}", line.pdf_page)
             if before.heading == chapter and all(is_law_reference(x) for x in before.lines):
                 # Only "(Article 94)" stands between the title and section A: keep it with A.
                 section.lines = sections.pop().lines
@@ -167,12 +215,12 @@ def is_law_reference(line: Line) -> bool:
     return line.bold and line.text.startswith("(") and line.text.endswith(")")
 
 
-def find_cut(lines: list[Line]) -> int:
+def find_cut(lines: list[Line], first_page: int) -> int:
     """Return how many lines fit in one chunk, ending where a list item or sentence ends."""
     limit, size = 0, 0
     for line in lines:
         size += len(line.text) + 1
-        if size > MAX_CHARS or line.pdf_page >= lines[0].pdf_page + MAX_PAGES:
+        if size > MAX_CHARS or line.pdf_page >= first_page + MAX_PAGES:
             break
         limit += 1
     if limit == len(lines):
@@ -190,9 +238,10 @@ def make_chunks(lines: list[Line]) -> list[Chunk]:
     chunks = []
     for section in split_sections(join_hyphenated(body)):
         markers = NOTE.findall(section.heading)
+        first_page = section.pdf_page  # the heading may be at the bottom of the page before
         rest = section.lines
         while rest:
-            cut = find_cut(rest)
+            cut = find_cut(rest, first_page)
             part, rest = rest[:cut], rest[cut:]
             text = "\n".join(line.text for line in part)
             markers += NOTE.findall(text)
@@ -200,13 +249,18 @@ def make_chunks(lines: list[Line]) -> list[Chunk]:
             text = "\n".join(NOTE.sub("", row) if " = " in row else row
                              for row in text.split("\n"))
             for marker in markers:
-                text += f"\nNote {marker}: {notes[marker]}"
-            markers = []
+                text += f"\nNote {marker}: {notes[marker].text}"
+            pages = {first_page, *(line.pdf_page for line in part),
+                     *(notes[marker].pdf_page for marker in markers)}
+            if len(pages) > MAX_PAGES:
+                raise ValueError(f"{section.heading!r} has a chunk on pages {sorted(pages)}")
             chunks.append(Chunk(
                 id=f"c{len(chunks) + 1:03}",
                 heading=NOTE.sub("", section.heading),
                 text=text,
                 pages=[{"printed_page": page - PAGE_OFFSET, "pdf_page": page}
-                       for page in sorted({line.pdf_page for line in part})],
+                       for page in sorted(pages)],
             ))
+            markers = []
+            first_page = rest[0].pdf_page if rest else None
     return chunks

@@ -16,12 +16,16 @@ from pathlib import Path
 import numpy as np
 from pypdf import PdfReader
 
-from app.config import EMBEDDING_SIZE, load_settings
+from app.config import EMBEDDING_SIZE, HANDBOOK_SHA256, load_settings
 from app.index import Chunk, save_index
 from app.models import make_embeddings
 from scripts.chunking import (
+    Correction,
+    EditorNote,
     Line,
     Skip,
+    add_editor_notes,
+    correct,
     make_chunks,
     remove_page_number,
     remove_skipped,
@@ -46,12 +50,31 @@ SKIPPED = [
     Skip(20, "Where 313.0", "worked)", DAYS_TABLE),
     Skip(21, "Where 261.0", "worked)", DAYS_TABLE),
     Skip(22, "REGION Link", "BARMM", WAGE_TABLE),
-    Skip(39, "To illustrate", "₱3,558.13", EXAMPLE),
+    # The line between these two is the formula for unused service incentive leave. It stays.
+    Skip(39, "To illustrate", "Total accrued SIL", EXAMPLE),
+    Skip(39, "₱3,558.13", "₱3,558.13", EXAMPLE),
     Skip(51, "To illustrate", "Proportionate 13th-month pay (₱", EXAMPLE),
     Skip(66, "Pursuant to PhilHealth", "80,000.00", SCRAMBLED),
     Skip(67, "Year Monthly", "100,000.00", SCRAMBLED),
     Skip(74, "DIRECTORY OF DOLE REGIONAL", "https://ro12", DIRECTORY),
     Skip(75, "CAMANAVA", "ncr_quezoncity", DIRECTORY),
+]
+
+# The overtime formulas on printed page 23 lost a multiplication sign: "130% 130%" should be
+# "130% x 130%". The handbook's own table on printed page 2 confirms each result.
+CORRECTIONS = [
+    Correction(33, "130%", "130% x number", "Item 2: 1.3 x 1.3 = 169%"),
+    Correction(33, "150%", "130% x number", "Item 3: 1.5 x 1.3 = 195%"),
+    Correction(33, "200%", "130% x number", "Item 4: 2 x 1.3 = 260%"),
+    Correction(33, "200%", "130% x 130%", "Item 5: 2 x 1.3 x 1.3 = 338%"),
+]
+
+# Where the handbook contradicts itself, we keep its words and add a warning.
+EDITOR_NOTES = [
+    EditorNote(28, "(basic wage x 300%)",
+               "On double regular holidays the handbook contradicts itself. The words here say "
+               "200%, but the formula here and the rate table on page 2 say 300%. "
+               "Check with DOLE."),
 ]
 
 # gemini-embedding-001 counts each text as a request. This stays near 75 texts a minute.
@@ -119,13 +142,17 @@ def main() -> None:
     args = parser.parse_args()
     if not args.pdf.is_file():
         sys.exit(f"No PDF at {args.pdf}")
+    pdf_sha256 = hashlib.sha256(args.pdf.read_bytes()).hexdigest()
+    if pdf_sha256 != HANDBOOK_SHA256:
+        sys.exit(f"{args.pdf} is not the handbook PDF this app was made for (see app/config.py).")
 
-    chunks = make_chunks(remove_skipped(read_lines(args.pdf), SKIPPED))
+    lines = correct(read_lines(args.pdf), CORRECTIONS)
+    lines = add_editor_notes(remove_skipped(lines, SKIPPED), EDITOR_NOTES)
+    chunks = make_chunks(lines)
     sizes = [len(chunk.text) for chunk in chunks]
     print(f"{len(chunks)} chunks, average {sum(sizes) // len(sizes)} characters, "
           f"largest {max(sizes)}")
     PREVIEW_PATH.parent.mkdir(exist_ok=True)
-    pdf_sha256 = hashlib.sha256(args.pdf.read_bytes()).hexdigest()
     settings = load_settings()
 
     if args.dry_run:

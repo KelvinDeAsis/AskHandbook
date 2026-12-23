@@ -1,8 +1,11 @@
 """The Gemini models: one searches, one writes answers, and one is the backup writer."""
 
+from google.genai.types import HttpOptions
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 
 from app.config import EMBEDDING_SIZE, Settings
+
+SEARCH_TIMEOUT_SECONDS = 10
 
 
 def _require_key(settings: Settings) -> str:
@@ -24,9 +27,22 @@ def make_chat_models(settings: Settings) -> list[ChatGoogleGenerativeAI]:
     ]
 
 
+class EmbeddingsWithTimeout(GoogleGenerativeAIEmbeddings):
+    """The library waits forever by default, and has no working timeout setting for embeddings.
+
+    This adds one to every request. It overrides a private method, so check it (there is a test)
+    when updating langchain-google-genai.
+    """
+
+    def _build_config(self, **options):
+        config = super()._build_config(**options)
+        config.http_options = HttpOptions(timeout=SEARCH_TIMEOUT_SECONDS * 1000)
+        return config
+
+
 def make_embeddings(settings: Settings) -> GoogleGenerativeAIEmbeddings:
     # This class makes one attempt per call, so there are no retries to turn off.
-    return GoogleGenerativeAIEmbeddings(
+    return EmbeddingsWithTimeout(
         model=settings.embedding_model,
         google_api_key=_require_key(settings),
         output_dimensionality=EMBEDDING_SIZE,

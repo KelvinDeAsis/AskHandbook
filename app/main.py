@@ -1,16 +1,17 @@
 """The web API. Run it with: uvicorn app.main:app"""
 
+import base64
+import hashlib
 import logging
 import re
 import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
-from langchain_core.documents import Document
 from pydantic import BaseModel, StringConstraints
 
 from app.config import Settings, load_settings
@@ -19,7 +20,6 @@ from app.index import load_store
 from app.models import make_chat_models, make_embeddings
 
 HOME_PAGE = Path(__file__).parent.parent / "static" / "index.html"
-EXCERPT_LENGTH = 280
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -38,29 +38,42 @@ class Page(BaseModel):
 class Source(BaseModel):
     pages: list[Page]
     heading: str
-    excerpt: str
+    excerpt: str  # quoted from the handbook and checked against it
 
 
 class Answer(BaseModel):
     answered: bool
+    language: Literal["en", "fil"]  # of the text, for the page's lang attribute
     text: str
     sources: list[Source]
     searched_again: bool
 
 
-def make_excerpt(text: str) -> str:
-    text = text.split("\nNote ")[0]  # leave out the footnotes at the end
-    text = " ".join(re.sub(r"\[note \w+\]", "", text).split())
-    if len(text) <= EXCERPT_LENGTH:
-        return text
-    return text[:EXCERPT_LENGTH].rsplit(" ", 1)[0] + "…"
+def describe(error: BaseException | None) -> str:
+    """Name the error and its causes, without messages: those could contain the question."""
+    names = []
+    while error:
+        code = getattr(error, "code", None)
+        names.append(type(error).__name__ + (f" {code}" if code else ""))
+        error = error.__cause__
+    return " from ".join(names)
 
 
-def make_source(chunk: Document) -> Source:
-    return Source(
-        pages=chunk.metadata["pages"],
-        heading=chunk.metadata["heading"],
-        excerpt=make_excerpt(chunk.page_content),
+def content_security_policy() -> str:
+    """Allow only this site, plus the exact style and script written inside the page.
+
+    Restart the app after changing the page, or the browser will block the new version.
+    """
+    page = HOME_PAGE.read_text(encoding="utf-8") if HOME_PAGE.is_file() else ""
+
+    def allow(tag: str) -> str:
+        blocks = re.findall(rf"<{tag}>(.*?)</{tag}>", page, re.DOTALL)
+        hashes = [base64.b64encode(hashlib.sha256(b.encode()).digest()).decode() for b in blocks]
+        return " ".join(["'self'", *(f"'sha256-{value}'" for value in hashes)])
+
+    return (
+        f"default-src 'self'; script-src {allow('script')}; style-src {allow('style')}; "
+        "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     )
 
 
@@ -79,13 +92,24 @@ def create_app(settings: Settings | None = None, chat_models=None, embeddings=No
     async def lifespan(app: FastAPI):
         app.state.settings = settings or load_settings()
         search_model = embeddings or make_embeddings(app.state.settings)
-        store = load_store(
-            app.state.settings.index_path, app.state.settings.embedding_model, search_model
-        )
+        store = load_store(app.state.settings, search_model)
         app.state.graph = build_graph(store, chat_models or make_chat_models(app.state.settings))
         yield
 
-    app = FastAPI(title="CiteWise", lifespan=lifespan)
+    # The API docs pages load scripts from other sites, so they are off.
+    app = FastAPI(title="CiteWise", lifespan=lifespan,
+                  docs_url=None, redoc_url=None, openapi_url=None)
+    security_headers = {
+        "Content-Security-Policy": content_security_policy(),
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+    }
+
+    @app.middleware("http")
+    async def add_security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.update(security_headers)
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def bad_question(request: Request, error: RequestValidationError) -> JSONResponse:
@@ -98,16 +122,18 @@ def create_app(settings: Settings | None = None, chat_models=None, embeddings=No
                 {"question": body.question, "search_query": body.question}
             )
         except Exception as error:
-            # Log only the kind of error: its message could contain the question.
-            code = getattr(error.__cause__, "code", "none")
-            logger.error("Question failed: %s (API code: %s)", type(error).__name__, code)
+            logger.error("Question failed: %s", describe(error))
             raise HTTPException(
                 503, "The AI service is not available right now. Please try again later."
             ) from None
         return Answer(
             answered=result["answered"],
+            language=result["language"],
             text=result["text"],
-            sources=[make_source(chunk) for chunk in result["sources"]],
+            sources=[
+                Source(**source.chunk.metadata, excerpt=source.excerpt)
+                for source in result["sources"]
+            ],
             searched_again=False,
         )
 

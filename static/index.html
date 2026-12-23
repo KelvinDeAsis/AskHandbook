@@ -212,7 +212,7 @@
         const heading = document.createElement('h3');
         heading.textContent = source.heading;
         const excerpt = document.createElement('p');
-        excerpt.textContent = source.excerpt;
+        excerpt.textContent = `“${source.excerpt}”`;
         const links = document.createElement('p');
 
         for (const page of source.pages) {
@@ -251,6 +251,7 @@
       }
 
       waiting = true;
+      status.lang = 'en';
       askButton.setAttribute('aria-disabled', 'true');
       status.textContent = 'Looking in the handbook…';
 
@@ -264,9 +265,12 @@
               'X-Invite-Code': inviteCode,
             },
             body: JSON.stringify({ question: value }),
+            signal: AbortSignal.timeout(60000),
           });
-        } catch {
-          status.textContent = 'CiteWise could not reach the server. Check your connection and try again.';
+        } catch (error) {
+          status.textContent = error.name === 'TimeoutError'
+            ? 'This is taking too long. Please try again.'
+            : 'CiteWise could not reach the server. Check your connection and try again.';
           return;
         }
 
@@ -281,6 +285,8 @@
           return;
         }
 
+        const language = result.language === 'fil' ? 'fil' : 'en';
+        status.lang = language;
         status.textContent = result.text;
         if (result.answered) showSources(result.sources);
       } catch {

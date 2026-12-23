@@ -5,16 +5,19 @@ Newest entry first.
 ## 2026-12-23: Step 1, ask a question and get an answer with pages
 
 **Done**
-- Split the handbook into 133 searchable pieces, one per section, each with its page numbers and footnotes. Left out the scrambled tables and peso examples.
+- Split the handbook into 133 searchable pieces, usually one per section, each with its page numbers and footnotes. Left out the scrambled tables and peso examples.
 - Built the search and answer steps with LangChain and LangGraph, and the web service with FastAPI.
 - Tested with real questions in English, Filipino and Taglish.
 - Made the web page and tested it in Chrome at phone width. The page link opened DOLE's PDF at the right page.
 - Measured memory: 162 MB with five questions at once. The free website allows 512 MB.
 
 **Problems and fixes**
+- Even with a backup, both free models are sometimes busy at once. The page then asks the visitor to try again.
 - The larger free Gemini models were too busy to answer. We switched to a lighter model and added a backup.
 - The first version answered Filipino questions in English. The model must now name the question's language before it answers.
-- The handbook contradicts itself on double holiday pay: its words say 200% and its formula says 300%. The app now points this out and suggests checking with DOLE.
+- The handbook's PDF drops the multiplication sign in four overtime formulas, which led to an incomplete formula in one test answer. We put the signs back, using the handbook's own rate table on page 2 as proof.
+- An audit by another AI model found that the app could show a page that did not support the answer. The app now checks that the quoted sentence is really on the page it cites.
+- The handbook contradicts itself on double holiday pay: its words say 200% and its formula says 300%. We attached a warning to that rule, so the app points it out and suggests checking with DOLE.
 
 ## 2026-12-23: Planning
 
