@@ -5,15 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AskHandbook</title>
   <style>
+    /* Colors are toned-down versions of the blue, red and gold on the handbook cover. */
     :root {
       color-scheme: light dark;
-      --background: #fafaf8;
-      --field: #fff;
-      --text: #222;
-      --secondary: #4d4d4d;
-      --border: #777;
-      --accent: #175e9c;
-      --on-accent: #fff;
+      --background: #f6f5f1;
+      --surface: #fff;
+      --text: #22262e;
+      --secondary: #50555f;
+      --border: #83868e;
+      --line: #dddad2;
+      --blue: #23437c;
+      --blue-hover: #1a3361;
+      --blue-soft: #eef1f7;
+      --red: #8f322e;
+      --gold: #b58a3c;
+      --on-blue: #fff;
       font-family: system-ui, sans-serif;
       font-size: 100%;
       line-height: 1.55;
@@ -21,13 +27,18 @@
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --background: #181818;
-        --field: #222;
-        --text: #f1f1f1;
-        --secondary: #c6c6c6;
-        --border: #999;
-        --accent: #9acbff;
-        --on-accent: #181818;
+        --background: #15181e;
+        --surface: #1d222b;
+        --text: #eceef2;
+        --secondary: #bcc1cb;
+        --border: #7d8595;
+        --line: #303744;
+        --blue: #a3b8e0;
+        --blue-hover: #bccbea;
+        --blue-soft: #252d3c;
+        --red: #c9837e;
+        --gold: #c4a062;
+        --on-blue: #15181e;
       }
     }
 
@@ -37,10 +48,15 @@
       color: var(--text);
     }
 
+    .stripe {
+      height: 5px;
+      background: linear-gradient(to right, var(--blue) 0 70%, var(--red) 70% 88%, var(--gold) 88%);
+    }
+
     main {
       width: calc(100% - 2rem);
       max-width: 66ch;
-      margin: clamp(1.5rem, 6vw, 3.5rem) auto;
+      margin: clamp(1.5rem, 5vw, 3rem) auto;
       overflow-wrap: anywhere;
     }
 
@@ -51,10 +67,15 @@
     h1 {
       margin: 0 0 0.5rem;
       font-size: 2rem;
+      color: var(--blue);
     }
 
-    form {
-      margin-top: 1.75rem;
+    #examples, form, #status:not(:empty), #sources {
+      margin: 1.25rem 0 0;
+      padding: 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 0.5rem;
     }
 
     label {
@@ -66,7 +87,7 @@
     textarea, button {
       box-sizing: border-box;
       font: inherit;
-      border-radius: 0.25rem;
+      border-radius: 0.375rem;
     }
 
     textarea {
@@ -75,12 +96,13 @@
       padding: 0.625rem 0.75rem;
       resize: vertical;
       border: 1px solid var(--border);
-      background: var(--field);
+      background: var(--surface);
       color: var(--text);
     }
 
     #question-count, .notes {
       color: var(--secondary);
+      font-size: 0.875rem;
     }
 
     #question-count {
@@ -90,28 +112,32 @@
     button {
       min-width: 5rem;
       min-height: 2.75rem;
-      padding: 0.375rem 1rem;
-      border: 1px solid var(--accent);
-      background: var(--accent);
-      color: var(--on-accent);
+      padding: 0.375rem 1.25rem;
+      border: 1px solid var(--blue);
+      background: var(--blue);
+      color: var(--on-blue);
       cursor: pointer;
       font-weight: 650;
     }
 
-    button[aria-disabled="true"] {
+    #ask-button:hover {
+      background: var(--blue-hover);
+    }
+
+    #ask-button[aria-disabled="true"] {
       border-color: var(--border);
-      background: var(--field);
+      background: var(--surface);
       color: var(--secondary);
       cursor: wait;
     }
 
     :focus-visible {
-      outline: 2px solid var(--accent);
+      outline: 2px solid var(--blue);
       outline-offset: 3px;
     }
 
     a {
-      color: var(--accent);
+      color: var(--blue);
     }
 
     #status {
@@ -122,8 +148,45 @@
       margin: 0;
     }
 
-    #sources h2 {
-      font-size: 1.25rem;
+    #status:not(:empty) {
+      border-left: 4px solid var(--gold);
+    }
+
+    #examples h2, #sources h2 {
+      margin: 0;
+      font-size: 1.125rem;
+    }
+
+    #examples p {
+      margin: 0.375rem 0 0.75rem;
+      color: var(--secondary);
+    }
+
+    #examples ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    #examples button {
+      background: var(--blue-soft);
+      border-color: transparent;
+      color: var(--text);
+      font-weight: 400;
+      text-align: start;
+    }
+
+    #examples button:hover {
+      border-color: var(--blue);
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--secondary);
+      padding: 0.375rem 0;
     }
 
     #sources h3 {
@@ -137,6 +200,7 @@
 
     #source-list {
       padding-inline-start: 1.25rem;
+      margin-bottom: 0;
     }
 
     #source-list > li + li {
@@ -145,9 +209,21 @@
   </style>
 </head>
 <body>
+  <div class="stripe" aria-hidden="true"></div>
   <main>
     <h1>AskHandbook</h1>
     <p>AskHandbook answers questions about the DOLE Handbook on Workers' Statutory Monetary Benefits (2024 edition) and shows the pages it used.</p>
+
+    <section id="examples" aria-labelledby="examples-title">
+      <h2 id="examples-title">Not sure what to ask?</h2>
+      <p>Ask about one work benefit at a time, such as 13th month pay, overtime, holiday pay, leaves or retirement. You can ask in English, Filipino or Taglish. Tap an example to put it in the box, then press Ask.</p>
+      <ul>
+        <li><button type="button">When should 13th month pay be given?</button></li>
+        <li><button type="button">Do I get 13th month pay if I resigned?</button></li>
+        <li><button type="button">How is overtime pay computed?</button></li>
+        <li><button type="button">Ilang araw ang paternity leave?</button></li>
+      </ul>
+    </section>
 
     <form id="ask-form" novalidate>
       <label for="question">Your question</label>
@@ -155,14 +231,14 @@
       <p id="question-count">Up to 300 characters.</p>
       <div class="notes">
         <p>For adults. Do not enter personal information. Google staff may read your questions.</p>
-        <p>This is not legal advice. Rules may have changed since the 2024 edition. The AI can be wrong, so check the handbook page.</p>
+        <p>This is not an official DOLE website. This is not legal advice. Rules may have changed since the 2024 edition. The AI can be wrong, so check the handbook page.</p>
       </div>
       <button id="ask-button" type="submit">Ask</button>
     </form>
 
     <p id="status" role="status" aria-atomic="true"></p>
     <section id="sources" aria-labelledby="sources-title" hidden>
-      <h2 id="sources-title">Handbook pages</h2>
+      <h2 id="sources-title">Where this came from</h2>
       <ul id="source-list"></ul>
     </section>
   </main>
@@ -213,6 +289,10 @@
         heading.textContent = source.heading;
         const excerpt = document.createElement('p');
         excerpt.textContent = `“${source.excerpt}”`;
+        const quote = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = 'Show the handbook’s exact words';
+        quote.append(summary, excerpt);
         const links = document.createElement('p');
 
         for (const page of source.pages) {
@@ -225,10 +305,19 @@
           links.append(link);
         }
 
-        item.append(heading, excerpt, links);
+        item.append(heading, links, quote);
         sourceList.append(item);
       }
       sources.hidden = items.length === 0;
+    }
+
+    for (const example of document.querySelectorAll('#examples button')) {
+      example.addEventListener('click', () => {
+        question.value = example.textContent;
+        question.removeAttribute('aria-invalid');
+        updateCount();
+        question.focus();
+      });
     }
 
     question.addEventListener('input', () => {
