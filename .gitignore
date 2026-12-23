@@ -1,0 +1,15 @@
+# Private planning notes
+docs/kelvin/
+
+# Handbook PDF and the index built from it
+*.pdf
+data/index*
+
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
