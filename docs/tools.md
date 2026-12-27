@@ -21,6 +21,8 @@ Checked 2026-12-23. Free plans can change.
 - 750 running hours a month.
 - Saved files are lost when it restarts.
 - Do not add a payment card. With a card on file, extra usage can be billed.
+- The site is https://askhandbook.onrender.com. It is updated by hand from `main`, not on every change.
+- The first test site is still up under its old address. The two sites share the 750 hours and the same Google account, but each counts its own 50 questions a day.
 
 **Gemini models**
 - `gemini-embedding-001` turns text into searchable form.

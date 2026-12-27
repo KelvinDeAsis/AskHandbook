@@ -2,7 +2,7 @@
 
 AskHandbook helps workers in the Philippines look up benefits such as overtime and leave in DOLE's 2024 handbook. It shows the pages behind each answer.
 
-[Try AskHandbook](https://citewise-kfo5.onrender.com)
+[Try AskHandbook](https://askhandbook.onrender.com)
 
 The free host sleeps, so the first visit can take about a minute. Saved examples are open to everyone, and live questions need an invite link.
 
