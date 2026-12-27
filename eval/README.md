@@ -30,13 +30,13 @@ Each is reported on its own, as a raw count with a 95% Wilson interval. There is
 | 2. Right page cited | Answerable questions | **Every** required page is among the pages shown with the answer | Code |
 | 3. Right answer | Answerable questions | **Every** key fact is in the answer, and nothing in the answer contradicts the handbook | Two AI graders |
 | 4. Quotes support the answer | Answerable questions that got an answer | Every claim in the answer is backed by the quotes shown with it, and no quote is beside the point | Two AI graders |
-| 5. Correct refusal | Questions that should not be answered | See below | Code, or two AI graders if the app gave an answer |
+| 5. Handled correctly when it should not answer | Questions that should not be answered | See below | Code, or two AI graders if the app gave an answer |
 
 **Required pages are a set.** If a rule needs two pages, finding or citing one of them fails. If the handbook states the same rule in more than one place, the key lists each acceptable set, and one complete set is enough. Extra pages do not fail score 2; an unrelated quote fails score 4.
 
 **Refusing an answerable question** fails scores 2 and 3. It is not counted in score 4, because there is no answer to support.
 
-**Correct refusal** depends on the kind of question:
+**Handled correctly** depends on the kind of question:
 
 | Kind | Passes when |
 |---|---|
@@ -51,7 +51,7 @@ The key lists the facts an answer must have. A fact is required if leaving it ou
 
 - A fact may be in other words or another language. Numbers must match.
 - A missing required fact fails the answer. There are no half points.
-- The app itself, not the AI, adds a fixed note about double holidays and a link for minimum wage amounts. Those are not graded as claims.
+- The app itself, not the AI, adds a fixed note about double holidays. It also adds a link for minimum wage amounts, but only when it refuses. Those are not graded as claims.
 - A vague statement ("rates vary") does not count as a fact.
 
 The list is fixed before the first run. It does not change after an answer has been seen.

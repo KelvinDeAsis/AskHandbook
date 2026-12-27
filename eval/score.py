@@ -30,7 +30,7 @@ SCORES = {
     "cited": "Right page cited",
     "answer": "Right answer",
     "support": "Quotes support the answer",
-    "refusal": "Correct refusal",
+    "refusal": "Handled correctly when it should not answer",
 }
 LEFT_OUT = {"minimum_wage", "calculation", "combined_rate"}
 NUMBER = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"

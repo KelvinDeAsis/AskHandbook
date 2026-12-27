@@ -2,6 +2,8 @@
 
 AskHandbook is a free web page that answers questions about one handbook: the 2024 DOLE Handbook on Workers' Statutory Monetary Benefits. Each answer shows the pages it came from, so readers can check it. When the app cannot find enough support in the handbook, it says so.
 
+The website is https://askhandbook.onrender.com. It sleeps when nobody uses it, so the first visit can take about a minute.
+
 It is a small example of a RAG system built with LangChain, LangGraph and FastAPI. RAG means the app finds the right parts of a document first, and then an AI writes an answer from those parts only.
 
 ## What happens when someone asks a question
@@ -24,7 +26,7 @@ The example questions skip all of this. Their answers were made earlier by the s
 | 3a | Easier page: example questions, calm colors, invite link | Done |
 | 3b | Usage limits and saved example answers | Done |
 | 4 | Test with 30 questions, and the README | Done |
-| 5 | Public website and a 30-second recording | To do |
+| 5 | Public website and a 30-second recording | Done |
 
 ## Choices and reasons
 

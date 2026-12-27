@@ -4,7 +4,7 @@
 
 | Tool | Job | Why we chose it | Cost |
 |---|---|---|---|
-| LangChain | Reads the PDF and searches it | Job posts ask for it | Free |
+| LangChain | Searches the handbook index | Job posts ask for it | Free |
 | LangGraph | Searches again when results are weak | Job posts ask for it | Free |
 | FastAPI | Connects the web page to the pipeline | Job posts ask for it | Free |
 | Google Gemini API, free tier | Turns text into searchable form and writes answers | One free service covers both jobs | Free |
@@ -21,6 +21,8 @@ Checked 2026-12-23. Free plans can change.
 - 750 running hours a month.
 - Saved files are lost when it restarts.
 - Do not add a payment card. With a card on file, extra usage can be billed.
+- The site is https://askhandbook.onrender.com. It is updated by hand from `main`, not on every change.
+- The first test site is still up under its old address. The two sites share the 750 hours and the same Google account, but each counts its own 50 questions a day.
 
 **Gemini models**
 - `gemini-embedding-001` turns text into searchable form.

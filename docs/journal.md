@@ -2,6 +2,19 @@
 
 Newest entry first.
 
+## 2026-12-28: Step 5, the final website and the recording
+
+**Done**
+- Made a new free Render site with the project's name: https://askhandbook.onrender.com. It has the same settings as the first test site, which stays up for now because older links point to it.
+- Checked the new site in Chrome at phone and desktop width, using only the keyboard for the examples and the live questions. Saved examples open without an invite, and the server refuses questions without a valid one. The limit and failure messages were tested with made-up replies.
+- Asked live questions there. One about service incentive leave got the right page. One about work uniforms, which the handbook does not cover, was refused.
+- Added a 30-second recording to the README. It shows the real app on a computer at home, answering one question and refusing another. The waits are shortened.
+- Renamed one score so that every file calls it "Handled correctly when it should not answer". No score changed.
+
+**Problems and fixes**
+- The recording is an animated GIF, because a GIF saved in the project plays by itself in the README.
+- In an earlier take, the answer added a formula that its quote did not show. The question was changed to one that a single quote can back up.
+
 ## 2026-12-27: Step 4, the scored test and the README
 
 **Done**
