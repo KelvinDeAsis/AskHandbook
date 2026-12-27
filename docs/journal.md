@@ -12,7 +12,7 @@ Newest entry first.
 - Renamed one score so that every file calls it "Handled correctly when it should not answer". No score changed.
 
 **Problems and fixes**
-- GitHub only plays a video in a README if it is uploaded through its website. An animated GIF in the project plays by itself, so the recording is a GIF.
+- The recording is an animated GIF, because a GIF saved in the project plays by itself in the README.
 - In an earlier take, the answer added a formula that its quote did not show. The question was changed to one that a single quote can back up.
 
 ## 2026-12-27: Step 4, the scored test and the README

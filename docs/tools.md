@@ -4,7 +4,7 @@
 
 | Tool | Job | Why we chose it | Cost |
 |---|---|---|---|
-| LangChain | Reads the PDF and searches it | Job posts ask for it | Free |
+| LangChain | Searches the handbook index | Job posts ask for it | Free |
 | LangGraph | Searches again when results are weak | Job posts ask for it | Free |
 | FastAPI | Connects the web page to the pipeline | Job posts ask for it | Free |
 | Google Gemini API, free tier | Turns text into searchable form and writes answers | One free service covers both jobs | Free |
