@@ -2,6 +2,15 @@
 
 Newest entry first.
 
+## 2026-12-30: Tests run on GitHub
+
+**Done**
+- Added a GitHub workflow that runs the tests and the lint check on every pull request and on every change to `main`. Before, they only ran on a computer at home.
+- It uses fake models like the tests always have, so it needs no API key.
+
+**Known problems**
+- One test is skipped on GitHub. It compares the saved examples with the handbook's text, which is kept off GitHub, so it still has to run at home.
+
 ## 2026-12-28: Step 5, the final website and the recording
 
 **Done**
